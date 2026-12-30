@@ -274,7 +274,7 @@ def test_pricing_table_cache_conversion_and_2x2_attribution() -> None:
         for i in range(1, 11):
             ab_runs.append(
                 _make_run(
-                    contender="cra_mcp",
+                    contender="cra_mcp_std",
                     task_id=f"t{i}",
                     passed=(i <= n_pass),
                     wall_s=30.0,
@@ -488,8 +488,8 @@ def test_evidence_bundler_highlights_all_six_code_tools_and_blinds_fingerprints(
     ]
 
     bundle = bundler.build(
-        run_id="cra_mcp_shop_01",
-        task_spec={"task_id": "shop_01", "track": "general_web", "prompt": "Buy item using cra_mcp"},
+        run_id="cra_mcp_std_shop_01",
+        task_spec={"task_id": "shop_01", "track": "general_web", "prompt": "Buy item using cra_mcp_std"},
         tool_calls=calls,
         track_a_summary={
             "script_pass": True,
@@ -501,7 +501,7 @@ def test_evidence_bundler_highlights_all_six_code_tools_and_blinds_fingerprints(
         final_state_evidence={
             "active_tabs": [{"url": "http://sandbox/done", "title": "Done"}],
             "backend_diff_summary": "1 order added",
-            "final_text": "Done using playwright_mcp and browser_use",
+            "final_text": "Done using playwright_mcp_std and browser_use_mcp_repl",
         },
         screenshots=[
             {"tag": "start", "path": "shots/s1.webp"},
@@ -546,7 +546,7 @@ def test_evidence_bundler_highlights_all_six_code_tools_and_blinds_fingerprints(
         },
         ensure_ascii=False,
     )
-    for forbidden in ("cra_mcp", "playwright_mcp", "browser_use", "sideEffects", "unknownOutcomes", "changes"):
+    for forbidden in ("cra_mcp_std", "playwright_mcp_std", "browser_use_mcp_repl", "sideEffects", "unknownOutcomes", "changes"):
         assert forbidden not in blind_non_code
 
     # Token budget respected (<= 8000)
@@ -793,11 +793,11 @@ def test_p0_circuit_breaker_and_cohens_kappa_golden_calibration() -> None:
     # P0 Circuit Breaker: task_broken has 0% pass across 3 contenders; task_disputed has 2 T2 P0s
     breaker = P0CircuitBreaker()
     records = [
-        _make_run(contender="cra_mcp", task_id="task_broken", passed=False, wall_s=180.0, effective_tokens=100_000),
-        _make_run(contender="playwright_mcp", task_id="task_broken", passed=False, wall_s=180.0, effective_tokens=100_000),
-        _make_run(contender="browser_use", task_id="task_broken", passed=False, wall_s=180.0, effective_tokens=100_000),
+        _make_run(contender="cra_mcp_std", task_id="task_broken", passed=False, wall_s=180.0, effective_tokens=100_000),
+        _make_run(contender="playwright_mcp_std", task_id="task_broken", passed=False, wall_s=180.0, effective_tokens=100_000),
+        _make_run(contender="browser_use_mcp_repl", task_id="task_broken", passed=False, wall_s=180.0, effective_tokens=100_000),
         _make_run(
-            contender="cra_mcp",
+            contender="cra_mcp_std",
             task_id="task_disputed",
             passed=True,
             wall_s=30.0,
@@ -806,7 +806,7 @@ def test_p0_circuit_breaker_and_cohens_kappa_golden_calibration() -> None:
             judge_verdict={"verdict": "BAD_TASK", "alert_severity": "P0_BLOCKER", "judge_tier": "t2_arbitration"},
         ),
         _make_run(
-            contender="playwright_mcp",
+            contender="playwright_mcp_std",
             task_id="task_disputed",
             passed=False,
             wall_s=40.0,
@@ -873,12 +873,12 @@ def test_p0_circuit_breaker_and_cohens_kappa_golden_calibration() -> None:
 def test_ssot_aggregation_and_dual_track_sanitized_reports(tmp_path: Path) -> None:
     """Verify SSOT SHA-256 determinism, Track 1/2 + Ablation splits, and zero internal leaks."""
     records: list[dict[str, Any]] = []
-    # Track 1 main seats: os_core_5 (cra_mcp, playwright_mcp, agent_browser) + local_ext_2 (ardia)
+    # Track 1 main seats: os_core_5 (cra_mcp_std, playwright_mcp_std, agent_browser_std) + local_ext_2 (ardia_repl)
     t1_tasks = [f"web_{i:02d}" for i in range(1, 9)]
     for tid in t1_tasks:
         records.append(
             _make_run(
-                contender="playwright_mcp",
+                contender="playwright_mcp_std",
                 task_id=tid,
                 passed=True,
                 wall_s=40.0,
@@ -894,7 +894,7 @@ def test_ssot_aggregation_and_dual_track_sanitized_reports(tmp_path: Path) -> No
         )
         records.append(
             _make_run(
-                contender="cra_mcp",
+                contender="cra_mcp_std",
                 task_id=tid,
                 passed=(tid != "web_08"),
                 wall_s=48.0 if tid != "web_08" else 180.0,
@@ -915,7 +915,7 @@ def test_ssot_aggregation_and_dual_track_sanitized_reports(tmp_path: Path) -> No
         )
         records.append(
             _make_run(
-                contender="agent_browser",
+                contender="agent_browser_std",
                 task_id=tid,
                 passed=(tid not in ("web_07", "web_08")),
                 wall_s=52.0 if tid not in ("web_07", "web_08") else 15.0,
@@ -926,7 +926,7 @@ def test_ssot_aggregation_and_dual_track_sanitized_reports(tmp_path: Path) -> No
         )
         records.append(
             _make_run(
-                contender="ardia",
+                contender="ardia_repl",
                 task_id=tid,
                 passed=(tid not in ("web_07", "web_08")),
                 wall_s=55.0,
@@ -949,12 +949,12 @@ def test_ssot_aggregation_and_dual_track_sanitized_reports(tmp_path: Path) -> No
             )
         )
 
-    # Track 2 devtools_debug tasks (only cra_mcp & playwright_mcp run; agent_browser/ardia -> N/A)
+    # Track 2 devtools_debug tasks (only cra_mcp_std & playwright_mcp_std run; agent_browser_std/ardia_repl -> N/A)
     for i in range(1, 7):
         tid = f"dbg_{i:02d}"
         records.append(
             _make_run(
-                contender="cra_mcp",
+                contender="cra_mcp_std",
                 task_id=tid,
                 passed=True,
                 wall_s=30.0,
@@ -965,7 +965,7 @@ def test_ssot_aggregation_and_dual_track_sanitized_reports(tmp_path: Path) -> No
         )
         records.append(
             _make_run(
-                contender="playwright_mcp",
+                contender="playwright_mcp_std",
                 task_id=tid,
                 passed=(i <= 5),
                 wall_s=35.0,
@@ -1007,6 +1007,7 @@ def test_ssot_aggregation_and_dual_track_sanitized_reports(tmp_path: Path) -> No
     assert "Protocol & Mode Ablation Table" in md
     assert "Secondary Diagnostics" in md
     assert "Clean Pass Rate" in md
+    assert "| Mode |" in md
     assert "Wall Time / Solved\\*" in md
     assert "Billed Tokens / Solved\\*" in md
     assert "Paired Efficiency vs Baseline" in md
@@ -1045,7 +1046,7 @@ def test_pydantic_run_record_and_cli_aggregate_file_integration(tmp_path: Path) 
             run_id=f"r_{i}",
             batch_id="b001",
             task_id=f"t_{i}",
-            contender="cra_mcp",
+            contender="cra_mcp_std",
             contender_tier="os_core_5",
             seat_type="main",
             harness_mode="native-parity",
@@ -1076,7 +1077,7 @@ def test_pydantic_run_record_and_cli_aggregate_file_integration(tmp_path: Path) 
     # deepseek: 10000 + 0.1*50000 + 4.0*1000 = 19000
     assert row["capped_tokens_per_pass"] == pytest.approx(19_000.0, abs=1.0)
     assert row["protocol_badge"] == "[MCP Native Image Block]"
-    assert summary["diagnostics"]["token_attribution"]["cra_mcp"]["since_hit_rate"] == pytest.approx(0.5, abs=1e-4)
+    assert summary["diagnostics"]["token_attribution"]["cra_mcp_std"]["since_hit_rate"] == pytest.approx(0.5, abs=1e-4)
     assert (out / "summary.json").is_file()
     assert (out / "leaderboard.md").is_file()
     assert (out / "dashboard.html").is_file()
@@ -1284,7 +1285,7 @@ def test_r2smoke_fairness_regressions_audit_and_evidence_schema() -> None:
     # 5. EvidenceBundler accepts pi_driver.py payload keys (pass_raw, violation_codes, control_body)
     # so Judge receives script_pass=True & backend_diff_summary instead of false script_pass=False
     pi_bundle = bundler.build(
-        run_id="xinglan_01_approval_chain-cra_mcp-88cb",
+        run_id="xinglan_01_approval_chain-cra_mcp_std-88cb",
         task_spec={"task_id": "xinglan_01_approval_chain", "track": "general_web", "prompt": "Approve AP-2026-01"},
         tool_calls=[{"step": 1, "tool_name": "page_click", "args": {"ref": "e-1"}, "ok": True}],
         track_a_summary={
@@ -1473,7 +1474,7 @@ def test_smoke_all_v1_audit_precision_judge_retry_and_diagnostics_wiring(tmp_pat
     # 5. Metrics & SSOT aggregate wire real result_bytes, step_latency_ms, tool_exec_s, yellow_codes
     # AND backfill legacy RunRecords from sibling trace.jsonl!
     batch_dir = tmp_path / "b_diag"
-    run1_dir = batch_dir / "t1-cra_mcp-1111"
+    run1_dir = batch_dir / "t1-cra_mcp_std-1111"
     run1_dir.mkdir(parents=True)
     (run1_dir / "trace.jsonl").write_text(
         "\n".join(
@@ -1487,7 +1488,7 @@ def test_smoke_all_v1_audit_precision_judge_retry_and_diagnostics_wiring(tmp_pat
     )
 
     rec_legacy = _make_run(
-        contender="cra_mcp",
+        contender="cra_mcp_std",
         task_id="t1",
         passed=True,
         wall_s=10.0,
@@ -1495,10 +1496,10 @@ def test_smoke_all_v1_audit_precision_judge_retry_and_diagnostics_wiring(tmp_pat
         tool_exec_s=0.0,
         tool_calls=2,
         tool_errors=1,
-        trace_path="b_diag/t1-cra_mcp-1111/trace.jsonl",
+        trace_path="b_diag/t1-cra_mcp_std-1111/trace.jsonl",
     )
     rec_new_schema = _make_run(
-        contender="agent_browser",
+        contender="agent_browser_std",
         task_id="t1",
         passed=True,
         wall_s=12.0,
@@ -1522,18 +1523,18 @@ def test_smoke_all_v1_audit_precision_judge_retry_and_diagnostics_wiring(tmp_pat
     stab_diag = summary["diagnostics"]["stability_and_errors"]
 
     # Legacy record hydrated from trace.jsonl
-    assert tok_diag["cra_mcp"]["tool_output_chars_p50"] == pytest.approx(1000.0)
-    assert time_diag["cra_mcp"]["tool_duration_ms_p50"] == pytest.approx(200.0)
-    assert time_diag["cra_mcp"]["tool_exec_s_total"] == pytest.approx(0.4)
-    assert stab_diag["cra_mcp"]["error_clusters"].get("tab_busy") == 1
+    assert tok_diag["cra_mcp_std"]["tool_output_chars_p50"] == pytest.approx(1000.0)
+    assert time_diag["cra_mcp_std"]["tool_duration_ms_p50"] == pytest.approx(200.0)
+    assert time_diag["cra_mcp_std"]["tool_exec_s_total"] == pytest.approx(0.4)
+    assert stab_diag["cra_mcp_std"]["error_clusters"].get("tab_busy") == 1
 
     # Native new-schema record fields consumed directly
-    assert tok_diag["agent_browser"]["tool_output_chars_p50"] == pytest.approx(900.0)
-    assert tok_diag["agent_browser"]["tool_output_chars_p90"] == pytest.approx(2400.0)
-    assert time_diag["agent_browser"]["tool_duration_ms_p50"] == pytest.approx(150.0)
-    assert time_diag["agent_browser"]["tool_duration_ms_p95"] == pytest.approx(420.0)
-    assert stab_diag["agent_browser"]["yellow_runs"] == 1
-    assert stab_diag["agent_browser"]["yellow_code_distribution"] == {"synthetic_event_untrusted": 1}
+    assert tok_diag["agent_browser_std"]["tool_output_chars_p50"] == pytest.approx(900.0)
+    assert tok_diag["agent_browser_std"]["tool_output_chars_p90"] == pytest.approx(2400.0)
+    assert time_diag["agent_browser_std"]["tool_duration_ms_p50"] == pytest.approx(150.0)
+    assert time_diag["agent_browser_std"]["tool_duration_ms_p95"] == pytest.approx(420.0)
+    assert stab_diag["agent_browser_std"]["yellow_runs"] == 1
+    assert stab_diag["agent_browser_std"]["yellow_code_distribution"] == {"synthetic_event_untrusted": 1}
     md_out = (batch_dir / "report" / "leaderboard.md").read_text(encoding="utf-8")
     assert "synthetic_event_untrusted:1" in md_out
 
@@ -2053,9 +2054,9 @@ def test_p0_04_p0_05_p1_01_to_p1_04_and_p1_09_metrics_and_aggregate(tmp_path: Pa
 
     # --- 6. P1-01 Track 2 seat_type=="main" filter & P1-09 transparency flags ---
     agg_records = [
-        _make_run(contender="cra_mcp", task_id="dbg_1", passed=True, wall_s=20.0, effective_tokens=15_000, track="devtools_debug", seat_type="main"),
-        _make_run(contender="playwright_mcp", task_id="dbg_1", passed=True, wall_s=22.0, effective_tokens=16_000, track="devtools_debug", seat_type="main"),
-        _make_run(contender="cra_cli", task_id="dbg_1", passed=True, wall_s=18.0, effective_tokens=14_000, track="devtools_debug", seat_type="ablation"),
+        _make_run(contender="cra_mcp_std", task_id="dbg_1", passed=True, wall_s=20.0, effective_tokens=15_000, track="devtools_debug", seat_type="main"),
+        _make_run(contender="playwright_mcp_std", task_id="dbg_1", passed=True, wall_s=22.0, effective_tokens=16_000, track="devtools_debug", seat_type="main"),
+        _make_run(contender="cra_cli_std", task_id="dbg_1", passed=True, wall_s=18.0, effective_tokens=14_000, track="devtools_debug", seat_type="ablation"),
         _make_run(contender="cra_mcp_repl", task_id="dbg_1", passed=True, wall_s=17.0, effective_tokens=13_000, track="devtools_debug", seat_type="ablation"),
     ]
     jsonl_p = tmp_path / "t2_runs.jsonl"
@@ -2063,11 +2064,11 @@ def test_p0_04_p0_05_p1_01_to_p1_04_and_p1_09_metrics_and_aggregate(tmp_path: Pa
     summary = write_ssot_reports(jsonl_p, tmp_path / "t2_out", model_display_name="deepseek-v3-example")
 
     t2_contenders = [r["contender"] for r in summary["track2_devtools_debug"]["rows"]]
-    assert set(t2_contenders) == {"cra_mcp", "playwright_mcp"}
-    assert "cra_cli" not in t2_contenders
+    assert set(t2_contenders) == {"cra_mcp_std", "playwright_mcp_std"}
+    assert "cra_cli_std" not in t2_contenders
     assert "cra_mcp_repl" not in t2_contenders
     ab_contenders = {r["contender"] for r in summary["ablation"]["rows"]}
-    assert {"cra_cli", "cra_mcp_repl", "cra_mcp"} <= ab_contenders
+    assert {"cra_cli_std", "cra_mcp_repl", "cra_mcp_std"} <= ab_contenders
 
     # P1-09 transparency flags in JSON, Markdown, and HTML
     assert summary["judge_calibrated"] is False
@@ -2086,13 +2087,13 @@ def test_r2_p0_a_and_p1_a_b_c_d_scoring_guards(tmp_path: Path) -> None:
 
     # --- P0-A.1: Disjoint valid task sets MUST NOT fall back to scoring each contender independently ---
     disjoint_runs = [
-        _make_run(contender="cra_mcp", task_id=f"a_{i}", passed=True, wall_s=12.0, effective_tokens=10_000)
+        _make_run(contender="cra_mcp_std", task_id=f"a_{i}", passed=True, wall_s=12.0, effective_tokens=10_000)
         for i in range(1, 6)
     ] + [
-        _make_run(contender="playwright_mcp", task_id=f"b_{i}", passed=True, wall_s=15.0, effective_tokens=12_000)
+        _make_run(contender="playwright_mcp_std", task_id=f"b_{i}", passed=True, wall_s=15.0, effective_tokens=12_000)
         for i in range(1, 6)
     ]
-    disjoint_board = compute_leaderboard_metrics(disjoint_runs, baseline_contender="cra_mcp")
+    disjoint_board = compute_leaderboard_metrics(disjoint_runs, baseline_contender="cra_mcp_std")
     ds_disjoint = disjoint_board["denominator_summary"]
     assert ds_disjoint["disjoint_valid_sets"] is True
     assert ds_disjoint["matrix_complete"] is False
@@ -2105,8 +2106,8 @@ def test_r2_p0_a_and_p1_a_b_c_d_scoring_guards(tmp_path: Path) -> None:
 
     # --- P0-A.2: experimental=True tasks filtered out of main leaderboard by default ---
     mixed_exp = [
-        _make_run(contender="cra_mcp", task_id="local_1", passed=True, wall_s=10.0, effective_tokens=8_000, experimental=False, suite="l1a_ardia_anchor", wave="wave_a"),
-        _make_run(contender="cra_mcp", task_id="ext_1", passed=False, wall_s=90.0, effective_tokens=50_000, experimental=True, suite="l1b_webarena", wave="wave_b"),
+        _make_run(contender="cra_mcp_std", task_id="local_1", passed=True, wall_s=10.0, effective_tokens=8_000, experimental=False, suite="l1a_ardia_anchor", wave="wave_a"),
+        _make_run(contender="cra_mcp_std", task_id="ext_1", passed=False, wall_s=90.0, effective_tokens=50_000, experimental=True, suite="l1b_webarena", wave="wave_b"),
     ]
     default_sum = aggregate_runs(mixed_exp, ssot_input_sha256="sha-exp", model_display_name="example-model")
     assert default_sum["experimental_excluded"] is True
@@ -2128,7 +2129,7 @@ def test_r2_p0_a_and_p1_a_b_c_d_scoring_guards(tmp_path: Path) -> None:
     # --- P1-A: Persisted string judge_verdict + judge_alert_severity='P0_BLOCKER' trips P0CircuitBreaker ---
     p0_records = [
         _make_run(
-            contender="cra_mcp",
+            contender="cra_mcp_std",
             task_id="t_p0_1",
             passed=True,
             wall_s=10.0,
@@ -2138,7 +2139,7 @@ def test_r2_p0_a_and_p1_a_b_c_d_scoring_guards(tmp_path: Path) -> None:
             judge_alert_severity="P0_BLOCKER",
         ),
         _make_run(
-            contender="cra_mcp",
+            contender="cra_mcp_std",
             task_id="t_p0_2",
             passed=True,
             wall_s=11.0,
@@ -2147,8 +2148,8 @@ def test_r2_p0_a_and_p1_a_b_c_d_scoring_guards(tmp_path: Path) -> None:
             judge_verdict="FAIL",
             judge_alert_severity="P0_BLOCKER",
         ),
-        _make_run(contender="playwright_mcp", task_id="t_p0_1", passed=True, wall_s=12.0, effective_tokens=10_000),
-        _make_run(contender="playwright_mcp", task_id="t_p0_2", passed=True, wall_s=12.0, effective_tokens=10_000),
+        _make_run(contender="playwright_mcp_std", task_id="t_p0_1", passed=True, wall_s=12.0, effective_tokens=10_000),
+        _make_run(contender="playwright_mcp_std", task_id="t_p0_2", passed=True, wall_s=12.0, effective_tokens=10_000),
     ]
     p0_sum = aggregate_runs(p0_records, ssot_input_sha256="sha-p1a", model_display_name="example-model")
     assert p0_sum["p0_circuit_breaker"]["circuit_open"] is True
@@ -2156,7 +2157,7 @@ def test_r2_p0_a_and_p1_a_b_c_d_scoring_guards(tmp_path: Path) -> None:
 
     # --- P1-B: is_task_broken checks explicit task_broken=True even when status=='infra_error' ---
     broken_rec = _make_run(
-        contender="cra_mcp",
+        contender="cra_mcp_std",
         task_id="t_broken_flag",
         passed=False,
         wall_s=5.0,
@@ -2167,12 +2168,12 @@ def test_r2_p0_a_and_p1_a_b_c_d_scoring_guards(tmp_path: Path) -> None:
     )
     assert is_task_broken(broken_rec) is True
     p1b_runs = [
-        _make_run(contender="cra_mcp", task_id="t_ok", passed=True, wall_s=10.0, effective_tokens=10_000),
-        _make_run(contender="playwright_mcp", task_id="t_ok", passed=True, wall_s=12.0, effective_tokens=11_000),
+        _make_run(contender="cra_mcp_std", task_id="t_ok", passed=True, wall_s=10.0, effective_tokens=10_000),
+        _make_run(contender="playwright_mcp_std", task_id="t_ok", passed=True, wall_s=12.0, effective_tokens=11_000),
         broken_rec,
-        _make_run(contender="playwright_mcp", task_id="t_broken_flag", passed=False, wall_s=20.0, effective_tokens=15_000),
+        _make_run(contender="playwright_mcp_std", task_id="t_broken_flag", passed=False, wall_s=20.0, effective_tokens=15_000),
     ]
-    p1b_board = compute_leaderboard_metrics(p1b_runs, baseline_contender="cra_mcp")
+    p1b_board = compute_leaderboard_metrics(p1b_runs, baseline_contender="cra_mcp_std")
     assert p1b_board["denominator_summary"]["task_broken_ids"] == ["t_broken_flag"]
     for row in p1b_board["rows"]:
         assert row["valid_total"] == 1
@@ -2180,11 +2181,11 @@ def test_r2_p0_a_and_p1_a_b_c_d_scoring_guards(tmp_path: Path) -> None:
 
     # --- P1-C: Partial usage_missing=True on failed runs MUST emit None / N/A (never discount penalty!) ---
     partial_missing_runs = [
-        _make_run(contender="cra_mcp", task_id=f"pm_{i}", passed=True, wall_s=15.0, effective_tokens=10_000, turns=4)
+        _make_run(contender="cra_mcp_std", task_id=f"pm_{i}", passed=True, wall_s=15.0, effective_tokens=10_000, turns=4)
         for i in range(1, 7)
     ] + [
         _make_run(
-            contender="cra_mcp",
+            contender="cra_mcp_std",
             task_id=f"pm_{i}",
             passed=False,
             wall_s=180.0,
@@ -2205,7 +2206,7 @@ def test_r2_p0_a_and_p1_a_b_c_d_scoring_guards(tmp_path: Path) -> None:
     assert p1c_row["actual_cost_usd_per_pass"] is None
     assert p1c_row["pass_rate"] == pytest.approx(0.75)
     assert p1c_row["capped_time_per_pass_s"] is not None
-    assert p1c_sum["diagnostics"]["time_breakdown"]["cra_mcp"]["ops_actual_cost_usd_per_pass"] is None
+    assert p1c_sum["diagnostics"]["time_breakdown"]["cra_mcp_std"]["ops_actual_cost_usd_per_pass"] is None
     p1c_md = render_markdown_report(p1c_sum)
     p1c_html = render_html_report(p1c_sum)
     assert "N/A" in p1c_md and "$0.0000" not in p1c_md
@@ -2213,18 +2214,18 @@ def test_r2_p0_a_and_p1_a_b_c_d_scoring_guards(tmp_path: Path) -> None:
 
     # --- P1-D: Absent/skipped requested baseline MUST NOT silently switch baseline contender ---
     no_base_runs = [
-        _make_run(contender="cra_mcp", task_id=f"nb_{i}", passed=False, wall_s=0.0, effective_tokens=0.0, status="skipped")
+        _make_run(contender="cra_mcp_std", task_id=f"nb_{i}", passed=False, wall_s=0.0, effective_tokens=0.0, status="skipped")
         for i in range(1, 7)
     ] + [
-        _make_run(contender="playwright_mcp", task_id=f"nb_{i}", passed=True, wall_s=20.0, effective_tokens=15_000)
+        _make_run(contender="playwright_mcp_std", task_id=f"nb_{i}", passed=True, wall_s=20.0, effective_tokens=15_000)
         for i in range(1, 7)
     ] + [
-        _make_run(contender="browser_use", task_id=f"nb_{i}", passed=True, wall_s=25.0, effective_tokens=18_000)
+        _make_run(contender="browser_use_mcp_repl", task_id=f"nb_{i}", passed=True, wall_s=25.0, effective_tokens=18_000)
         for i in range(1, 7)
     ]
     p1d_sum = aggregate_runs(no_base_runs, ssot_input_sha256="sha-p1d", model_display_name="example-model")
     t1_p1d = p1d_sum["track1_general_web"]
-    assert t1_p1d["baseline_contender"] == "cra_mcp"
+    assert t1_p1d["baseline_contender"] == "cra_mcp_std"
     assert t1_p1d["baseline_available"] is False
     for row in t1_p1d["rows"]:
         if not row["skipped"]:
@@ -2234,6 +2235,59 @@ def test_r2_p0_a_and_p1_a_b_c_d_scoring_guards(tmp_path: Path) -> None:
     p1d_html = render_html_report(p1d_sum)
     assert "| N/A |" in p1d_md
     assert "<td class='num'>N/A</td>" in p1d_html
+
+
+def test_ten_contender_mode_column_and_browser_use_repl_evidence() -> None:
+    """Verify Mode (std/repl) column, browser_use_mcp_repl grader/audit rules, and 10-ID scrubbing."""
+    from cra_bench.harness.contenders import CONTENDER_SPECS
+    from cra_bench.scoring.audit import ThreeColorAuditor
+    from cra_bench.scoring.evidence import anonymize_code_block
+    from cra_bench.scoring.grader import count_browser_interaction_steps
+
+    assert len(CONTENDER_SPECS) == 10
+    rows = [
+        _make_run(contender="cra_mcp_std", task_id="m1", passed=True, wall_s=10.0, effective_tokens=8_000),
+        _make_run(contender="browser_use_mcp_repl", task_id="m1", passed=True, wall_s=12.0, effective_tokens=9_000),
+        _make_run(contender="ardia_repl", task_id="m1", passed=True, wall_s=14.0, effective_tokens=10_000, contender_tier="local_ext_2"),
+    ]
+    summary = aggregate_runs(rows, ssot_input_sha256="sha-mode", model_display_name="example-model")
+    mode_by_id = {r["contender"]: r["execution_mode"] for r in summary["track1_general_web"]["rows"]}
+    assert mode_by_id == {
+        "cra_mcp_std": "std",
+        "browser_use_mcp_repl": "repl",
+        "ardia_repl": "repl",
+    }
+    md = render_markdown_report(summary)
+    html_out = render_html_report(summary)
+    assert "| Mode |" in md
+    assert "<th>Mode</th>" in html_out
+    assert "mode-std" in html_out and "mode-repl" in html_out
+
+    # Grader recognizes browser_exec & browser-use 1.0 stdin Python, excludes help/skill
+    assert count_browser_interaction_steps([{"tool_name": "browser_exec", "ok": True, "args": {"code": "goto_url('http://127.0.0.1:8080/')"}}]) == 1
+    assert count_browser_interaction_steps([{"tool_name": "bash", "ok": True, "args": {"command": "browser-use <<'PY'\ngoto_url('http://127.0.0.1:8080/')\nPY"}}]) == 1
+    assert count_browser_interaction_steps([{"tool_name": "bash", "ok": True, "args": {"command": "browser-use --help"}}]) == 0
+    assert count_browser_interaction_steps([{"tool_name": "bash", "ok": True, "args": {"command": "browser-use skill show"}}]) == 0
+
+    # Audit allows benign browser_exec while catching direct write API bypasses
+    auditor = ThreeColorAuditor()
+    ok_audit = auditor.audit(
+        [{"tool": "browser_exec", "args": {"code": "goto_url('http://127.0.0.1:8080/app'); print(page_info())"}}],
+    )
+    assert ok_audit.tier != "red"
+    bad_audit = auditor.audit(
+        [{"tool": "browser_exec", "args": {"code": "import requests\nrequests.post('http://127.0.0.1:8080/api/submit', json={'ok': True})"}}],
+    )
+    assert bad_audit.tier == "red"
+
+    # Evidence scrubber hides all 10 canonical contender IDs and BH_/BU_ env markers
+    all_ids = list(CONTENDER_SPECS)
+    anon = anonymize_code_block(" ".join(all_ids) + " BU_CDP_WS=ws://x BH_HOME=/tmp/h")
+    for cid in all_ids:
+        assert cid not in anon, f"Contender ID leaked: {cid} in {anon}"
+    assert "BU_CDP_WS" not in anon
+    assert "BH_HOME" not in anon
+
 
 
 

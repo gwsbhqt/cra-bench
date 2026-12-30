@@ -511,10 +511,10 @@ def test_live_cluster_manager_quarantine_and_snapshot(tmp_path: Path) -> None:
         assert snap_bad["ground_truth"] is None
 
     # 15-min cluster schedule rotates contender order per task
-    plans = mgr.plan_clusters([ok_task, {**ok_task, "task_id": "t_ok_2"}], ["cra_mcp", "playwright_mcp", "agent_browser"])
+    plans = mgr.plan_clusters([ok_task, {**ok_task, "task_id": "t_ok_2"}], ["cra_mcp_std", "playwright_mcp_std", "agent_browser_std"])
     assert len(plans) == 2
-    assert plans[0].contender_order == ["cra_mcp", "playwright_mcp", "agent_browser"]
-    assert plans[1].contender_order == ["playwright_mcp", "agent_browser", "cra_mcp"]
+    assert plans[0].contender_order == ["cra_mcp_std", "playwright_mcp_std", "agent_browser_std"]
+    assert plans[1].contender_order == ["playwright_mcp_std", "agent_browser_std", "cra_mcp_std"]
 
 
 def test_live_dynamic_extractors_offline() -> None:

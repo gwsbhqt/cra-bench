@@ -10,7 +10,7 @@ Keeping the benchmark in a standalone repository decouples heavy browser and tar
 flowchart LR
     U["Single-Source Specs<br/>TaskSpec / ContenderSpec"] --> S["Interleaved Scheduler & Waves<br/>wave_a (Phase 1 core) / wave_b (experimental Docker)"]
     S --> I["Key-Isolation Proxy + Sandbox<br/>LocalLLMProxy + Seatbelt + Pinned Chromium"]
-    I --> T["7 Default Contender Seats<br/>os_core_5 + local_ext_2"]
+    I --> T["7 Main Contender Seats (4 std / 3 repl)<br/>+ 3 Cra Ablation Seats"]
     T --> R["Track A: Unified grade_task()<br/>& Fail-Closed Three-Color Audit"]
     R --> J["Track B: Blinded Heterogeneous<br/>LLM-as-a-Judge (Tier 1 -> Tier 2)"]
     J --> A["runs_verified.jsonl (atomic flush)<br/>aggregate.py -> Dual-Track Reports"]

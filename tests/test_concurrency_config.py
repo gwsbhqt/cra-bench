@@ -197,7 +197,7 @@ def test_chromium_contenders_wire_pinned_binary(
     )
     try:
         pw_plan = build_contender_launch_plan(
-            "playwright_mcp", config=cfg, sandbox=sandbox, repo_root=repo
+            "playwright_mcp_std", config=cfg, sandbox=sandbox, repo_root=repo
         )
         assert pw_plan.available is True
         assert pw_plan.mcp_config is not None
@@ -206,20 +206,20 @@ def test_chromium_contenders_wire_pinned_binary(
         assert pw_plan.mcp_config["env"]["PLAYWRIGHT_BROWSERS_PATH"] == str(pinned_store)
 
         cdt_plan = build_contender_launch_plan(
-            "chrome_devtools_mcp", config=cfg, sandbox=sandbox, repo_root=repo
+            "chrome_devtools_mcp_std", config=cfg, sandbox=sandbox, repo_root=repo
         )
         assert cdt_plan.available is True
         assert cdt_plan.mcp_config is not None
         assert f"--executablePath={pinned_bin}" in cdt_plan.mcp_config["command"]
 
         bu_plan = build_contender_launch_plan(
-            "browser_use", config=cfg, sandbox=sandbox, repo_root=repo
+            "browser_use_mcp_repl", config=cfg, sandbox=sandbox, repo_root=repo
         )
         assert bu_plan.available is True
         assert bu_plan.chrome_executable == pinned_bin
 
         ab_plan = build_contender_launch_plan(
-            "agent_browser", config=cfg, sandbox=sandbox, repo_root=repo
+            "agent_browser_std", config=cfg, sandbox=sandbox, repo_root=repo
         )
         assert ab_plan.available is True
         assert ab_plan.pi_env["AGENT_BROWSER_EXECUTABLE_PATH"] == str(pinned_bin)
@@ -385,7 +385,7 @@ def test_pool_high_worker_counts_unlimited_caps_and_backpressure_toggle() -> Non
         backpressure_enabled=False,
     )
     assert runner_unlimited.family_caps is None
-    recs = runner_unlimited.run_all(tasks_32, ["playwright_mcp"], _exec_sleep, seed=3)
+    recs = runner_unlimited.run_all(tasks_32, ["playwright_mcp_std"], _exec_sleep, seed=3)
     assert len(recs) == 32
     assert peak >= 20
     assert runner_unlimited.last_run_stats["peak_in_flight"] >= 20
@@ -418,11 +418,11 @@ def test_pool_high_worker_counts_unlimited_caps_and_backpressure_toggle() -> Non
         backpressure_enabled=False,
     )
     recs_bp_off = runner_no_bp.run_all(
-        [_make_task(f"bp{i}") for i in range(8)], ["cra_mcp"], _exec_sleep, seed=5
+        [_make_task(f"bp{i}") for i in range(8)], ["cra_mcp_std"], _exec_sleep, seed=5
     )
     assert len(recs_bp_off) == 8
     assert peak >= 4
-    assert resolve_engine_family("cra_mcp") == "cra"
+    assert resolve_engine_family("cra_mcp_std") == "cra"
 
     # Sanity check: explicit raised family cap lets single contender scale above spec.max_slots
     assert os.cpu_count() is not None

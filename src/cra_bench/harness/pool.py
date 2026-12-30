@@ -509,10 +509,12 @@ def _make_infra_error_record(cell: ScheduledCell, exc: BaseException, batch_id: 
         spec = get_contender_spec(cell.contender)
         tier = spec.contender_tier
         seat = spec.seat_type
+        exec_mode = spec.execution_mode
         img_ch = spec.image_channel
     except KeyError:
         tier = "os_core_5"
         seat = "main"
+        exec_mode = ""
         img_ch = "mcp_inline"
 
     err_msg = f"{type(exc).__name__}: {exc}"[:400]
@@ -523,6 +525,7 @@ def _make_infra_error_record(cell: ScheduledCell, exc: BaseException, batch_id: 
         contender=cell.contender,
         contender_tier=tier,
         seat_type=seat,
+        execution_mode=exec_mode,
         harness_mode="native-parity",
         image_channel=img_ch,
         track=cell.task.track,

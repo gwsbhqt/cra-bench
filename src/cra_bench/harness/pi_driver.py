@@ -1255,7 +1255,7 @@ def run_contender_task(
             use_seatbelt=config.runtime.use_seatbelt,
             allow_unsandboxed=bool(getattr(config.runtime, "allow_unsandboxed", False)),
         )
-        if contender_id == "ardia" and port_manager is not None:
+        if contender_id == "ardia_repl" and port_manager is not None:
             leased_port_obj = port_manager.acquire("ardia-cdp", batch_id, run_id)
             sandbox.leased_ports.append(leased_port_obj.port)
 
@@ -1276,6 +1276,7 @@ def run_contender_task(
                 contender=contender_id,
                 contender_tier=plan.spec.contender_tier,
                 seat_type=plan.spec.seat_type,
+                execution_mode=plan.spec.execution_mode,
                 harness_mode=mode,
                 image_channel=plan.spec.image_channel,
                 track=task.track,
@@ -1339,10 +1340,10 @@ def run_contender_task(
             timings.browser_boot_s = cra_inst.start()
             sandbox.mcp_sock = cra_inst.socket_path
 
-        # Launch isolated headless Chrome for CDP-driven contenders (e.g. browser_use)
-        # or REAL Bench v2 sessions with playwright_mcp (so /config & /finish survive pi timeout).
+        # Launch isolated headless Chrome for CDP-driven contenders (e.g. browser_use_mcp_repl)
+        # or REAL Bench v2 sessions with playwright_mcp_std (so /config & /finish survive pi timeout).
         need_cdp_chrome = plan.needs_headless_chrome or (
-            real_v2_session is not None and contender_id == "playwright_mcp"
+            real_v2_session is not None and contender_id == "playwright_mcp_std"
         )
         chrome_exe = plan.chrome_executable
         if need_cdp_chrome and chrome_exe is None:
@@ -1365,7 +1366,7 @@ def run_contender_task(
                 plan.mcp_config["env"]["BU_CDP_WS"] = chrome_inst.ws_url
             if plan.strict_bash_mcp_env is not None:
                 plan.strict_bash_mcp_env["BU_CDP_WS"] = chrome_inst.ws_url
-            if real_v2_session is not None and contender_id == "playwright_mcp":
+            if real_v2_session is not None and contender_id == "playwright_mcp_std":
                 if plan.mcp_config is not None and isinstance(plan.mcp_config.get("command"), list):
                     plan.mcp_config["command"] = _rewrite_playwright_cmd_for_cdp(
                         plan.mcp_config["command"], chrome_inst.ws_url
@@ -1961,6 +1962,7 @@ def run_contender_task(
             contender=contender_id,
             contender_tier=plan.spec.contender_tier,
             seat_type=plan.spec.seat_type,
+            execution_mode=plan.spec.execution_mode,
             harness_mode=mode,
             image_channel=plan.spec.image_channel,
             track=task.track,
@@ -2037,6 +2039,7 @@ def run_contender_task(
             contender=contender_id,
             contender_tier=spec.contender_tier if spec is not None else "os_core_5",
             seat_type=spec.seat_type if spec is not None else "main",
+            execution_mode=spec.execution_mode if spec is not None else "",
             harness_mode=mode,
             image_channel=spec.image_channel if spec is not None else "mcp_inline",
             track=task.track,
@@ -2085,7 +2088,7 @@ def run_contender_task(
                         pass
         if (
             plan is not None
-            and contender_id in {"cra_cli", "cra_cli_repl"}
+            and contender_id in {"cra_cli_std", "cra_cli_repl"}
             and plan.cra_executable is not None
         ):
             try:

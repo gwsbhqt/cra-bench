@@ -94,7 +94,7 @@ def test_ssot_schemas_validate_models() -> None:
         run_id="r001",
         batch_id="b001",
         task_id=task.task_id,
-        contender="cra_mcp",
+        contender="cra_mcp_std",
         contender_tier="os_core_5",
         seat_type="main",
         harness_mode="native-parity",
@@ -353,14 +353,25 @@ def test_seven_contenders_adapters_browser_use_hardlines_and_skipped(tmp_path: P
     os_core = [c.id for c in main_seats if c.contender_tier == "os_core_5"]
     local_ext = [c.id for c in main_seats if c.contender_tier == "local_ext_2"]
     assert set(os_core) == {
-        "cra_mcp",
-        "playwright_mcp",
-        "chrome_devtools_mcp",
-        "browser_use",
-        "agent_browser",
+        "cra_mcp_std",
+        "playwright_mcp_std",
+        "chrome_devtools_mcp_std",
+        "browser_use_mcp_repl",
+        "agent_browser_std",
     }
-    assert set(local_ext) == {"ardia", "egolite"}
-    assert {"cra_mcp_repl", "cra_cli", "cra_cli_repl"}.issubset(set(CONTENDER_SPECS))
+    assert set(local_ext) == {"ardia_repl", "egolite_repl"}
+    assert {"cra_mcp_repl", "cra_cli_std", "cra_cli_repl"}.issubset(set(CONTENDER_SPECS))
+    assert [c.id for c in main_seats if c.execution_mode == "std"] == [
+        "cra_mcp_std",
+        "playwright_mcp_std",
+        "chrome_devtools_mcp_std",
+        "agent_browser_std",
+    ]
+    assert {c.id for c in main_seats if c.execution_mode == "repl"} == {
+        "browser_use_mcp_repl",
+        "ardia_repl",
+        "egolite_repl",
+    }
 
     # browser-use hardline #1: reject ~/.local/bin/browser-use and missing --cli-mcp
     with pytest.raises(ValueError, match="local ~/.local/bin/browser-use"):
@@ -413,13 +424,13 @@ def test_seven_contenders_adapters_browser_use_hardlines_and_skipped(tmp_path: P
             sandbox_root=sandbox_root,
             repo_root=REPO_ROOT,
         )
-        bu_plan = build_contender_launch_plan("browser_use", config=cfg, sandbox=sb, repo_root=REPO_ROOT)
+        bu_plan = build_contender_launch_plan("browser_use_mcp_repl", config=cfg, sandbox=sb, repo_root=REPO_ROOT)
         assert bu_plan.available
         assert bu_plan.mcp_config is not None
         assert set(BROWSER_USE_DISALLOWED_TOOLS).issubset(set(bu_plan.mcp_config["deny_tools"]))
         assert bu_plan.mcp_config["env"]["BROWSER_USE_HEADLESS"] == "true"
 
-        pw_plan = build_contender_launch_plan("playwright_mcp", config=cfg, sandbox=sb, repo_root=REPO_ROOT)
+        pw_plan = build_contender_launch_plan("playwright_mcp_std", config=cfg, sandbox=sb, repo_root=REPO_ROOT)
         if pw_plan.available:
             assert pw_plan.mcp_config is not None
             assert "--headless" in pw_plan.mcp_config["command"]
@@ -429,7 +440,7 @@ def test_seven_contenders_adapters_browser_use_hardlines_and_skipped(tmp_path: P
         else:
             assert pw_plan.skip_reason and "SKIPPED" in pw_plan.skip_reason
 
-        cdt_plan = build_contender_launch_plan("chrome_devtools_mcp", config=cfg, sandbox=sb, repo_root=REPO_ROOT)
+        cdt_plan = build_contender_launch_plan("chrome_devtools_mcp_std", config=cfg, sandbox=sb, repo_root=REPO_ROOT)
         if cdt_plan.available:
             assert cdt_plan.mcp_config is not None
             cdt_cmd = cdt_plan.mcp_config["command"]
@@ -456,7 +467,7 @@ def test_seven_contenders_adapters_browser_use_hardlines_and_skipped(tmp_path: P
         assert "bash,read,browser_exec,browser_screenshot" in cmd_native
 
         # Missing local_ext_2 binaries transparently return SKIPPED RunRecord
-        for missing_id in ("ardia", "egolite"):
+        for missing_id in ("ardia_repl", "egolite_repl"):
             rec = run_contender_task(
                 task=_sample_task(),
                 contender_id=missing_id,
@@ -572,7 +583,7 @@ def test_pool_waves_backpressure_hysteresis_and_parity_gate() -> None:
 
     # 3. Wave exclusivity + cross-contender interleaved scheduling
     tasks = [_sample_task("t_b1", wave="wave_b"), _sample_task("t_a1", wave="wave_a"), _sample_task("t_a2", wave="wave_a")]
-    sched = build_interleaved_schedule(tasks, ["cra_mcp", "playwright_mcp", "chrome_devtools_mcp"], seed=7)
+    sched = build_interleaved_schedule(tasks, ["cra_mcp_std", "playwright_mcp_std", "chrome_devtools_mcp_std"], seed=7)
     waves = [c.wave for c in sched]
     # All wave_a cells strictly precede wave_b cells
     assert waves[:6] == ["wave_a"] * 6
@@ -584,7 +595,7 @@ def test_pool_waves_backpressure_hysteresis_and_parity_gate() -> None:
             run_id=f"r-{tid}",
             batch_id="b",
             task_id=tid,
-            contender="cra_mcp",
+            contender="cra_mcp_std",
             contender_tier="os_core_5",
             seat_type="main",
             harness_mode="native-parity",
@@ -614,21 +625,21 @@ def test_engine_family_shared_cap_and_non_starvation() -> None:
     """4 Cra variants mixed with Chromium contenders must never exceed 4 concurrent Cra
     instances AND must immediately schedule idle Chromium contenders without starvation or deadlock."""
     # Verify engine_family assignments
-    for cid in ("cra_mcp", "cra_mcp_repl", "cra_cli", "cra_cli_repl"):
+    for cid in ("cra_mcp_std", "cra_mcp_repl", "cra_cli_std", "cra_cli_repl"):
         assert CONTENDER_SPECS[cid].engine_family == "cra"
-    for cid in ("playwright_mcp", "chrome_devtools_mcp", "chrome_devtools_mcp_slim", "browser_use", "agent_browser", "ardia"):
+    for cid in ("playwright_mcp_std", "chrome_devtools_mcp_std", "browser_use_mcp_repl", "agent_browser_std", "ardia_repl"):
         assert CONTENDER_SPECS[cid].engine_family == "chromium"
-    assert CONTENDER_SPECS["egolite"].engine_family == "other"
+    assert CONTENDER_SPECS["egolite_repl"].engine_family == "other"
 
     contenders = [
-        "cra_mcp",
+        "cra_mcp_std",
         "cra_mcp_repl",
-        "cra_cli",
+        "cra_cli_std",
         "cra_cli_repl",
-        "playwright_mcp",
-        "chrome_devtools_mcp",
-        "browser_use",
-        "agent_browser",
+        "playwright_mcp_std",
+        "chrome_devtools_mcp_std",
+        "browser_use_mcp_repl",
+        "agent_browser_std",
     ]
     tasks = [_sample_task(f"fam_t{i}", wave="wave_a") for i in range(4)]
 

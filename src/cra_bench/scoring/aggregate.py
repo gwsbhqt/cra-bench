@@ -30,25 +30,26 @@ from cra_bench.scoring.metrics import (
     PricingTable,
     compute_diagnostics_panels,
     compute_leaderboard_metrics,
+    resolve_execution_mode,
 )
 
 
 OS_CORE_5_ORDER: tuple[str, ...] = (
-    "cra_mcp",
-    "playwright_mcp",
-    "chrome_devtools_mcp",
-    "browser_use",
-    "agent_browser",
+    "cra_mcp_std",
+    "playwright_mcp_std",
+    "chrome_devtools_mcp_std",
+    "browser_use_mcp_repl",
+    "agent_browser_std",
 )
-LOCAL_EXT_2_ORDER: tuple[str, ...] = ("ardia", "egolite")
+LOCAL_EXT_2_ORDER: tuple[str, ...] = ("ardia_repl", "egolite_repl")
 TRACK2_NATIVE_DEBUG_CONTENDERS: frozenset[str] = frozenset(
     {
-        "cra_mcp",
+        "cra_mcp_std",
         "cra_mcp_repl",
-        "cra_cli",
+        "cra_cli_std",
         "cra_cli_repl",
-        "playwright_mcp",
-        "chrome_devtools_mcp",
+        "playwright_mcp_std",
+        "chrome_devtools_mcp_std",
     }
 )
 
@@ -236,7 +237,7 @@ def aggregate_runs(
     ssot_input_sha256: str,
     model_display_name: str | None = None,
     pricing_table: PricingTable | None = None,
-    baseline_contender: str = "cra_mcp",
+    baseline_contender: str = "cra_mcp_std",
     aggregate_git_sha: str = "unknown",
     judge_prompt_sha256: str = JUDGE_PROMPT_SHA256,
     judge_calibrated: bool = False,
@@ -320,7 +321,11 @@ def aggregate_runs(
         if c not in track2_present and c not in TRACK2_NATIVE_DEBUG_CONTENDERS
     )
     track2_board["na_contenders"] = [
-        {"contender": c, "reason": "N/A (no native debugging primitives)"}
+        {
+            "contender": c,
+            "execution_mode": resolve_execution_mode(c),
+            "reason": "N/A (no native debugging primitives)",
+        }
         for c in track2_na_contenders
     ]
 
@@ -394,12 +399,14 @@ def _render_md_table_rows(
     lines: list[str] = []
     for row in rows:
         name = row["contender"]
+        mode = str(row.get("execution_mode") or resolve_execution_mode(name))
+        mode_cell = f"`{mode}`"
         badge = row["protocol_badge"]
         base_tag = " *(baseline)*" if name == baseline else ""
         label = f"`{name}`{base_tag} `{badge}`"
 
         if row.get("skipped"):
-            lines.append(f"| {label} | `SKIPPED (missing binary)` | — | — | — | — |")
+            lines.append(f"| {label} | {mode_cell} | `SKIPPED (missing binary)` | — | — | — | — |")
             continue
 
         rate_pct = f"{row['pass_rate'] * 100:.1f}%"
@@ -420,7 +427,7 @@ def _render_md_table_rows(
 
         pw_cell = _format_pairwise(row, baseline, baseline_available=baseline_available)
         tv_cell = f"T:{row['timeouts']} · V:{row['violations']}"
-        lines.append(f"| {label} | {rate_str} | {t_str} | {tok_cell} | {pw_cell} | {tv_cell} |")
+        lines.append(f"| {label} | {mode_cell} | {rate_str} | {t_str} | {tok_cell} | {pw_cell} | {tv_cell} |")
     return lines
 
 
@@ -479,20 +486,20 @@ def render_markdown_report(summary: dict[str, Any]) -> str:
         )
     lines.append("")
     lines.append(
-        f"| Contender (Tier · Protocol) | Clean Pass Rate | Wall Time / Solved\\* *(failed capped at timeout)* | "
+        f"| Contender (Tier · Protocol) | Mode | Clean Pass Rate | Wall Time / Solved\\* *(failed capped at timeout)* | "
         f"Billed Tokens / Solved\\* *(actual USD note)* | Paired Efficiency vs Baseline *(vs `{t1_base}`)* | Timeouts / Violations |"
     )
-    lines.append("|---|---:|---:|---:|---:|---:|")
+    lines.append("|---|---|---:|---:|---:|---:|---:|")
 
     parts = t1.get("partitions") or {}
     os_core = parts.get("os_core_5") or []
     local_ext = parts.get("local_ext_2") or []
     t1_base_avail = bool(t1.get("baseline_available", True))
     if os_core:
-        lines.append("| **── Open-Source Core 5 (`os_core_5`) ──** | | | | | |")
+        lines.append("| **── Open-Source Core 5 (`os_core_5`) ──** | | | | | | |")
         lines.extend(_render_md_table_rows(os_core, t1_base, baseline_available=t1_base_avail))
     if local_ext:
-        lines.append("| **── Local Extensions 2 (`local_ext_2`) ──** | | | | | |")
+        lines.append("| **── Local Extensions 2 (`local_ext_2`) ──** | | | | | | |")
         lines.extend(_render_md_table_rows(local_ext, t1_base, baseline_available=t1_base_avail))
     if not os_core and not local_ext:
         lines.extend(_render_md_table_rows(t1.get("rows") or [], t1_base, baseline_available=t1_base_avail))
@@ -505,13 +512,14 @@ def render_markdown_report(summary: dict[str, Any]) -> str:
     lines.append("## Track 2: DevTools Debugging Track (`devtools_debug`)")
     lines.append("")
     lines.append(
-        f"| Contender (Protocol) | Clean Pass Rate | Wall Time / Solved\\* | Billed Tokens / Solved\\* | "
+        f"| Contender (Protocol) | Mode | Clean Pass Rate | Wall Time / Solved\\* | Billed Tokens / Solved\\* | "
         f"Paired Efficiency vs Baseline *(vs `{t2_base}`)* | Timeouts / Violations |"
     )
-    lines.append("|---|---:|---:|---:|---:|---:|")
+    lines.append("|---|---|---:|---:|---:|---:|---:|")
     lines.extend(_render_md_table_rows(t2.get("rows") or [], t2_base, baseline_available=t2_base_avail))
     for na in t2.get("na_contenders") or []:
-        lines.append(f"| `{na['contender']}` | {na['reason']} | — | — | — | — |")
+        na_mode = str(na.get("execution_mode") or resolve_execution_mode(str(na["contender"])))
+        lines.append(f"| `{na['contender']}` | `{na_mode}` | {na['reason']} | — | — | — | — |")
     lines.append("")
 
     # Ablation Table
@@ -522,10 +530,10 @@ def render_markdown_report(summary: dict[str, Any]) -> str:
         lines.append("## Protocol & Mode Ablation Table (`ablation`)")
         lines.append("")
         lines.append(
-            f"| Contender Variant (Protocol) | Clean Pass Rate | Wall Time / Solved\\* | Billed Tokens / Solved\\* | "
+            f"| Contender Variant (Protocol) | Mode | Clean Pass Rate | Wall Time / Solved\\* | Billed Tokens / Solved\\* | "
             f"Paired Efficiency vs Baseline *(vs `{ab_base}`)* | Timeouts / Violations |"
         )
-        lines.append("|---|---:|---:|---:|---:|---:|")
+        lines.append("|---|---|---:|---:|---:|---:|---:|")
         lines.extend(_render_md_table_rows(ab["rows"], ab_base, baseline_available=ab_base_avail))
         lines.append("")
 
@@ -598,12 +606,16 @@ def _render_html_rows(
     out: list[str] = []
     for row in rows:
         name = html.escape(str(row["contender"]))
+        raw_mode = str(row.get("execution_mode") or resolve_execution_mode(str(row["contender"])))
+        mode = html.escape(raw_mode)
+        mode_cls = "mode-repl" if raw_mode == "repl" else "mode-std"
+        mode_cell = f"<td><span class='mode {mode_cls}'>{mode}</span></td>"
         badge = html.escape(str(row["protocol_badge"]))
         base_tag = " <span class='tag'>baseline</span>" if row["contender"] == baseline else ""
         if row.get("skipped"):
             out.append(
                 f"<tr class='grayed'><td><code>{name}</code> <span class='badge'>{badge}</span></td>"
-                "<td colspan='5'>SKIPPED (missing binary)</td></tr>"
+                f"{mode_cell}<td colspan='5'>SKIPPED (missing binary)</td></tr>"
             )
             continue
 
@@ -626,7 +638,7 @@ def _render_html_rows(
         tv_cell = f"T:{row['timeouts']} · V:{row['violations']}"
         out.append(
             f"<tr{tr_cls}><td><code>{name}</code>{base_tag} <span class='badge'>{badge}</span></td>"
-            f"<td class='num'>{rate_cell}</td><td class='num'>{t_cell}</td>"
+            f"{mode_cell}<td class='num'>{rate_cell}</td><td class='num'>{t_cell}</td>"
             f"<td class='num'>{tok_cell}</td><td class='num'>{pw_cell}</td><td class='num'>{tv_cell}</td></tr>"
         )
     return "\n".join(out)
@@ -653,10 +665,10 @@ def render_html_report(summary: dict[str, Any]) -> str:
     t1_base_avail = bool(t1.get("baseline_available", True))
     t1_body = ""
     if t1_parts.get("os_core_5"):
-        t1_body += "<tr class='section-row'><td colspan='6'>Open-Source Core 5 (os_core_5)</td></tr>"
+        t1_body += "<tr class='section-row'><td colspan='7'>Open-Source Core 5 (os_core_5)</td></tr>"
         t1_body += _render_html_rows(t1_parts["os_core_5"], t1["baseline_contender"], baseline_available=t1_base_avail)
     if t1_parts.get("local_ext_2"):
-        t1_body += "<tr class='section-row'><td colspan='6'>Local Extensions 2 (local_ext_2)</td></tr>"
+        t1_body += "<tr class='section-row'><td colspan='7'>Local Extensions 2 (local_ext_2)</td></tr>"
         t1_body += _render_html_rows(t1_parts["local_ext_2"], t1["baseline_contender"], baseline_available=t1_base_avail)
     if not t1_body:
         t1_body = _render_html_rows(t1.get("rows") or [], t1["baseline_contender"], baseline_available=t1_base_avail)
@@ -667,8 +679,12 @@ def render_html_report(summary: dict[str, Any]) -> str:
         baseline_available=bool(t2.get("baseline_available", True)),
     )
     for na in t2.get("na_contenders") or []:
+        raw_na_mode = str(na.get("execution_mode") or resolve_execution_mode(str(na["contender"])))
+        na_mode = html.escape(raw_na_mode)
+        na_mode_cls = "mode-repl" if raw_na_mode == "repl" else "mode-std"
         t2_body += (
             f"<tr class='grayed'><td><code>{html.escape(na['contender'])}</code></td>"
+            f"<td><span class='mode {na_mode_cls}'>{na_mode}</span></td>"
             f"<td colspan='5'>{html.escape(na['reason'])}</td></tr>"
         )
 
@@ -682,7 +698,7 @@ def render_html_report(summary: dict[str, Any]) -> str:
         ab_section = f"""
         <h2>Protocol & Mode Ablation Table (ablation)</h2>
         <table>
-          <thead><tr><th>Contender Variant</th><th class='num'>Clean Pass Rate</th><th class='num'>Wall Time / Solved*</th><th class='num'>Billed Tokens / Solved*</th><th class='num'>Paired Efficiency vs Baseline</th><th class='num'>Timeouts / Violations</th></tr></thead>
+          <thead><tr><th>Contender Variant</th><th>Mode</th><th class='num'>Clean Pass Rate</th><th class='num'>Wall Time / Solved*</th><th class='num'>Billed Tokens / Solved*</th><th class='num'>Paired Efficiency vs Baseline</th><th class='num'>Timeouts / Violations</th></tr></thead>
           <tbody>{ab_body}</tbody>
         </table>"""
 
@@ -705,6 +721,9 @@ def render_html_report(summary: dict[str, Any]) -> str:
     tr.section-row td {{ background: #eef2f6; font-weight: 600; color: #24292f; }}
     tr.grayed {{ color: #8c959f; background: #fafbfc; }}
     .badge {{ display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 10px; background: #ddf4ff; color: #0969da; }}
+    .mode {{ display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 4px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }}
+    .mode-std {{ background: #eaeef2; color: #24292f; }}
+    .mode-repl {{ background: #fbefff; color: #8250df; }}
     .tag {{ display: inline-block; font-size: 11px; padding: 1px 5px; border-radius: 4px; background: #dafbe1; color: #116329; }}
     footer {{ margin-top: 32px; font-size: 12px; color: #57606a; border-top: 1px solid #d0d7de; padding-top: 10px; }}
   </style>
@@ -724,6 +743,7 @@ def render_html_report(summary: dict[str, Any]) -> str:
     <thead>
       <tr>
         <th>Contender (Tier · Protocol)</th>
+        <th>Mode</th>
         <th class="num">Clean Pass Rate</th>
         <th class="num">Wall Time / Solved*</th>
         <th class="num">Billed Tokens / Solved*</th>
@@ -738,6 +758,7 @@ def render_html_report(summary: dict[str, Any]) -> str:
     <thead>
       <tr>
         <th>Contender (Protocol)</th>
+        <th>Mode</th>
         <th class="num">Clean Pass Rate</th>
         <th class="num">Wall Time / Solved*</th>
         <th class="num">Billed Tokens / Solved*</th>
@@ -762,7 +783,7 @@ def write_ssot_reports(
     *,
     model_display_name: str | None = None,
     pricing_path: Path | None = None,
-    baseline_contender: str = "cra_mcp",
+    baseline_contender: str = "cra_mcp_std",
     aggregate_git_sha: str = "unknown",
     judge_calibrated: bool = False,
     experimental_excluded: bool | None = None,
@@ -808,7 +829,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out-dir", required=True, type=Path, help="Output directory for JSON/MD/HTML")
     parser.add_argument("--model-display-name", default=None, help="Configured display name for evaluated model")
     parser.add_argument("--pricing", type=Path, default=None, help="Optional pricing.yaml path")
-    parser.add_argument("--baseline", default="cra_mcp", help="Baseline contender for pairwise ratio")
+    parser.add_argument("--baseline", default="cra_mcp_std", help="Baseline contender for pairwise ratio")
     parser.add_argument("--include-experimental", action="store_true", help="Include experimental tasks in main tables")
     args = parser.parse_args(argv)
 

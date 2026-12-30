@@ -259,6 +259,7 @@ def _cmd_run(args: argparse.Namespace, config: BenchConfig, repo_root: Path) -> 
             contender=cell.contender,
             contender_tier=spec.contender_tier,
             seat_type=spec.seat_type,
+            execution_mode=spec.execution_mode,
             harness_mode=args.harness_mode or config.runtime.harness_mode,
             image_channel=spec.image_channel,
             track=cell.task.track,

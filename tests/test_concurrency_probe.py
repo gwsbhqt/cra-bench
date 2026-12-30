@@ -236,7 +236,7 @@ def test_classify_e2e_verdict_fair_max_and_hard_ceiling() -> None:
 def test_summarize_engine_verdict() -> None:
     rows = [
         probe.EngineLevelReport(
-            contender="cra_mcp",
+            contender="cra_mcp_std",
             level=4,
             status="OK",
             requested=4,
@@ -258,7 +258,7 @@ def test_summarize_engine_verdict() -> None:
             telemetry=probe.TelemetrySummary(swap_delta_mb=20.0),
         ),
         probe.EngineLevelReport(
-            contender="cra_mcp",
+            contender="cra_mcp_std",
             level=8,
             status="OK",
             requested=8,
@@ -280,7 +280,7 @@ def test_summarize_engine_verdict() -> None:
             telemetry=probe.TelemetrySummary(swap_delta_mb=320.0),
         ),
         probe.EngineLevelReport(
-            contender="cra_mcp",
+            contender="cra_mcp_std",
             level=12,
             status="TRIPPED",
             requested=12,
@@ -320,7 +320,7 @@ def test_e2e_dry_check_and_sanitize_outputs(tmp_path: Path) -> None:
             "--levels",
             "2",
             "--contenders",
-            "cra_mcp",
+            "cra_mcp_std",
             "--dry-check",
             "--out-dir",
             str(out_dir),
@@ -403,17 +403,17 @@ def test_resolve_engine_family_and_shared_family_caps_all_ten_contenders() -> No
     from cra_bench.models import AllowedCapabilities, RunRecord, TaskSpec
 
     assert DEFAULT_MAX_FAMILY_SLOTS == {"cra": 4, "egolite": 3, "chromium": 10}
-    for cid in ("cra_mcp", "cra_mcp_repl", "cra_cli", "cra_cli_repl"):
+    for cid in ("cra_mcp_std", "cra_mcp_repl", "cra_cli_std", "cra_cli_repl"):
         assert resolve_engine_family(cid) == "cra"
     assert resolve_engine_family("egolite") == "egolite"
     assert resolve_engine_family("ego_custom") == "egolite"
-    for cid in ("playwright_mcp", "chrome_devtools_mcp", "browser_use", "agent_browser", "ardia"):
+    for cid in ("playwright_mcp_std", "chrome_devtools_mcp_std", "browser_use_mcp_repl", "agent_browser_std", "ardia_repl"):
         assert resolve_engine_family(cid) == "chromium"
 
     all_ten = probe.resolve_contenders_arg("mixed", mode="e2e")
     assert len(all_ten) == 10
-    assert "egolite" in all_ten
-    assert {"cra_mcp", "cra_mcp_repl", "cra_cli", "cra_cli_repl"}.issubset(set(all_ten))
+    assert "egolite_repl" in all_ten
+    assert {"cra_mcp_std", "cra_mcp_repl", "cra_cli_std", "cra_cli_repl"}.issubset(set(all_ten))
 
     tasks = [
         TaskSpec(
@@ -684,13 +684,13 @@ def test_e2e_probe_reports_per_family_peaks_including_egolite(
         for i in range(2)
     ]
     contenders = [
-        "cra_mcp",
-        "cra_cli",
+        "cra_mcp_std",
+        "cra_cli_std",
         "cra_mcp_repl",
-        "egolite",
-        "playwright_mcp",
-        "chrome_devtools_mcp",
-        "agent_browser",
+        "egolite_repl",
+        "playwright_mcp_std",
+        "chrome_devtools_mcp_std",
+        "agent_browser_std",
     ]
     rep, recs = probe._execute_e2e_level(
         level=7,

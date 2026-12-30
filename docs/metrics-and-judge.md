@@ -10,16 +10,17 @@ Ranking contenders only by averages across **solved tasks** rewards contenders t
 
 ## 2. Main Leaderboard Columns (Both Tracks Filtered to `seat_type == "main"`)
 
-Every track (`general_web` and `devtools_debug`) renders a 6-column table derived strictly from `runs_verified.jsonl`:
+Every track (`general_web` and `devtools_debug`) renders a 7-column table derived strictly from `runs_verified.jsonl`:
 
 | # | Column | Plain Meaning | Formula / Anti-Gaming Rule |
 |---:|---|---|---|
-| 1 | **Contender** | One default seat per vendor, labeled with tier & image mode | `os_core_5` / `local_ext_2` plus `[MCP Native Image Block]` or `[CLI Image Read +1 Turn]`. Ablation seats render in a separate table. |
-| 2 | **Clean Pass Rate** | **Primary sort key**: share of valid tasks genuinely solved | `verified_passed / shared_valid_task_count`. `task_broken` runs are excluded from the denominator; `infra_error` and incomplete matrices are surfaced explicitly in `denominator_summary`. |
-| 3 | **Cold E2E Wall Time / Solved\*** | Cold end-to-end wall time per solved task, amortizing failures | `(sum(pass_cold_e2e_s) + sum(fail_timeout_s)) / verified_passed`, where `cold_e2e_s = browser_boot_s + agent_wall_s` (falling back to `total_s` when splits are absent). |
-| 4 | **Billed Tokens / Solved\*** | Equivalent input tokens per solved task (USD shown as side note) | Converts `input`, `cache_read`, `cache_write`, and `output` into equivalent input tokens. Failed runs are billed at `max(actual_effective_tokens, token_budget)` — frozen per task, **no peer-dependent `P90`**. |
-| 5 | **Paired Efficiency vs Baseline** | Speed and token ratio on the **mutual pass intersection** | `contender_mean_on_intersection / baseline_mean_on_intersection` (baseline: `cra_mcp`) with intersection count `n` and `paired_bootstrap_ratio_ci`. |
-| 6 | **Timeouts / Violations** | Hang stability and anti-cheat red-card count | `T:<timeout_count> · V:<red_violation_count>` |
+| 1 | **Contender** | Canonical main seat (7 total: 4 `std` + 3 `repl`), labeled with tier & image mode | `os_core_5` / `local_ext_2` plus `[MCP Native Image Block]` or `[CLI Image Read +1 Turn]`. Cra ablation seats (3) render in a separate table. |
+| 2 | **Mode** | Execution paradigm (`std` or `repl`) | Single-step atomic calls (`std`) vs persistent script/REPL orchestration (`repl`), sourced from `execution_mode` / `CONTENDER_SPECS`. |
+| 3 | **Clean Pass Rate** | **Primary sort key**: share of valid tasks genuinely solved | `verified_passed / shared_valid_task_count`. `task_broken` runs are excluded from the denominator; `infra_error` and incomplete matrices are surfaced explicitly in `denominator_summary`. |
+| 4 | **Cold E2E Wall Time / Solved\*** | Cold end-to-end wall time per solved task, amortizing failures | `(sum(pass_cold_e2e_s) + sum(fail_timeout_s)) / verified_passed`, where `cold_e2e_s = browser_boot_s + agent_wall_s` (falling back to `total_s` when splits are absent). |
+| 5 | **Billed Tokens / Solved\*** | Equivalent input tokens per solved task (USD shown as side note) | Converts `input`, `cache_read`, `cache_write`, and `output` into equivalent input tokens. Failed runs are billed at `max(actual_effective_tokens, token_budget)` — frozen per task, **no peer-dependent `P90`**. |
+| 6 | **Paired Efficiency vs Baseline** | Speed and token ratio on the **mutual pass intersection** | `contender_mean_on_intersection / baseline_mean_on_intersection` (default baseline: `cra_mcp_std`) with intersection count `n` and `paired_bootstrap_ratio_ci`. Never silently switches baseline when absent. |
+| 7 | **Timeouts / Violations** | Hang stability and anti-cheat red-card count | `T:<timeout_count> · V:<red_violation_count>` |
 
 Additional integrity guards:
 
@@ -53,7 +54,7 @@ Additional integrity guards:
 
 1. **Blinded Evidence Packing (`src/cra_bench/scoring/evidence.py`)**:
    - Normalizes heterogeneous tool calls into abstract verbs (`NAVIGATE`, `CLICK`, `TYPE`, `SNAPSHOT`, `CODE_EXEC`, `SHELL`, `SCREENSHOT`, `WAIT`) in monotonic order from the primary event stream.
-   - Anonymizes contender names and CLI brands (`cra`, `ardia`, `ego-browser`, `agent-browser`, `browser-use`, `playwright`, `chrome-devtools`) inside both metadata and `CODE_EXEC`/`SHELL` blocks.
+   - Anonymizes all 10 canonical contender IDs (`cra_mcp_std`, `playwright_mcp_std`, `chrome_devtools_mcp_std`, `browser_use_mcp_repl`, `agent_browser_std`, `ardia_repl`, `egolite_repl`, `cra_mcp_repl`, `cra_cli_std`, `cra_cli_repl`) and CLI brands (`cra`, `ardia`, `ego-browser`, `agent-browser`, `browser-use`, `playwright`, `chrome-devtools`) inside both metadata and `CODE_EXEC`/`SHELL` blocks into `<BROWSER_CLI>` / `<BROWSER_TOOL>`.
 2. **Unified `JudgeConfig` & Cross-Origin Key Protection (`src/cra_bench/config.py`, `llm_judge.py`)**:
    - Single canonical `JudgeConfig` carrying `max_tokens` (floor `>= 1024`), `reasoning_effort` (default `"low"`, stripped cleanly on HTTP 400 retry), `timeout_s`, `max_retries`, and `allow_same_family_judge`.
    - When `tier2` is unconfigured (`None`), it never defaults to placeholder domains and never forwards `tier1.api_key` across origins; key inheritance is allowed only when `tier2.base_url` shares the exact scheme, host, and port as `tier1.base_url`.

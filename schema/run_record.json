@@ -53,6 +53,7 @@
     "contender": { "type": "string", "minLength": 1 },
     "contender_tier": { "type": "string", "enum": ["os_core_5", "local_ext_2"] },
     "seat_type": { "type": "string", "enum": ["main", "ablation"] },
+    "execution_mode": { "type": "string", "enum": ["", "std", "repl"] },
     "harness_mode": { "type": "string", "enum": ["native-parity", "strict-bash"] },
     "image_channel": { "type": "string", "enum": ["mcp_inline", "cli_read_plus1"] },
     "track": { "type": "string", "enum": ["general_web", "devtools_debug"] },

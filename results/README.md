@@ -42,7 +42,7 @@ Single-source-of-truth archive manifest recording:
 - Per-run trace index (`traces`: relative paths and SHA-256 checksums for every `raw_llm_io.jsonl.gz` and `grading_trace.json.gz`).
 
 ### `results/<run_id>/leaderboard.json` & `leaderboard.md`
-Deterministic SSOT leaderboard aggregations derived strictly from `runs_verified.jsonl.gz`. Both Track 1 (`general_web`) and Track 2 (`devtools_debug`) primary rankings filter strictly to `seat_type == "main"`.
+Deterministic SSOT leaderboard aggregations derived strictly from `runs_verified.jsonl.gz`. Both Track 1 (`general_web`) and Track 2 (`devtools_debug`) primary rankings include a `Mode (std / repl)` column and filter strictly to `seat_type == "main"` (7 main seats across the canonical 10-contender roster: 4 `std` + 3 `repl`; 3 Cra ablation seats render separately).
 
 ### `results/<run_id>/runs_verified.jsonl.gz`
 Gzip-compressed JSONL containing every sanitized `RunRecord` with relative trace pointers (`traces/<slug>/raw_llm_io.jsonl.gz` and `traces/<slug>/grading_trace.json.gz`).

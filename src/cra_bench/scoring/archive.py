@@ -282,6 +282,7 @@ def _extract_headline_metrics(summary: dict[str, Any], records: list[dict[str, A
     def _compact_row(row: dict[str, Any]) -> dict[str, Any]:
         return {
             "contender": row.get("contender"),
+            "execution_mode": row.get("execution_mode"),
             "pass_rate": row.get("pass_rate"),
             "pass_clean_count": row.get("pass_clean_count"),
             "valid_total": row.get("valid_total"),

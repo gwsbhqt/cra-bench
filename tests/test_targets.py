@@ -508,7 +508,7 @@ def test_l0_40_items_runner_and_reports(tmp_path: Path) -> None:
     }
 
     res = run_l0_suite(
-        contenders=["local_http_probe", "cra_mcp"],
+        contenders=["local_http_probe", "cra_mcp_std"],
         output_dir=tmp_path / "l0_out",
         skip_external_mcp=True,
     )
@@ -518,7 +518,7 @@ def test_l0_40_items_runner_and_reports(tmp_path: Path) -> None:
     local_res = next(c for c in report["contenders"] if c["contender"] == "local_http_probe")
     assert local_res["status"] == "OK"
     assert local_res["passed_items"] == 40
-    cra_dry = next(c for c in report["contenders"] if c["contender"] == "cra_mcp")
+    cra_dry = next(c for c in report["contenders"] if c["contender"] == "cra_mcp_std")
     assert cra_dry["status"] == "SKIPPED"
     assert (tmp_path / "l0_out" / "l0_report.json").is_file()
     assert (tmp_path / "l0_out" / "l0_report.md").is_file()

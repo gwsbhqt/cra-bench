@@ -72,14 +72,16 @@ _FINGERPRINT_KEYS = frozenset({
     "raw_tool_name",
 })
 
-# Contender names & tool prefixes scrubbed from text
+# Contender names & tool prefixes scrubbed from text (all 10 canonical IDs + CLI/brand/MCP tokens)
 _CONTENDER_FINGERPRINT_RE = re.compile(
     r"\b(?:"
-    r"cra_mcp_repl|cra_cli_repl|cra_mcp|cra_cli|cra_repl|cra_std"
-    r"|playwright_mcp|playwright|chrome_devtools_mcp|chrome-devtools|browser_use_mcp|browser_use|browser-use"
-    r"|agent_browser|agent-browser|ardia_cli|ardia|egolite|ego-browser|bmcp"
-    r"|mcp__cra__|mcp__playwright__|mcp__chrome_devtools__|mcp__browser_use__"
-    r"|CraPluginHost|CRA_DATA_DIR|CRA_COMPACT"
+    r"cra_mcp_std|cra_mcp_repl|cra_cli_std|cra_cli_repl"
+    r"|playwright_mcp_std|chrome_devtools_mcp_std|browser_use_mcp_repl|agent_browser_std"
+    r"|ardia_repl|egolite_repl"
+    r"|playwright|chrome-devtools|browser-use|agent-browser|ardia|ego-browser|bmcp"
+    r"|mcp__[a-z0-9_]+__"
+    r"|CraPluginHost|CRA_DATA_DIR|CRA_COMPACT|BU_CDP_WS|BU_NAME|BH_HOME|BH_RUNTIME_DIR"
+    r"|BROWSER_USE_(?:HOME|HEADLESS|USER_DATA_DIR|CHROME_CDP|DISABLE_CDP_ATTACH)"
     r")\b",
     re.IGNORECASE,
 )
@@ -87,14 +89,17 @@ _CONTENDER_FINGERPRINT_RE = re.compile(
 # CLI binary invocations inside SHELL / CODE_EXEC blocks (P1-10)
 _CODE_BLOCK_CLI_RE = re.compile(
     r"(^|[;&|\n]\s*|\$\(\s*)"
-    r"(?:cra|ardia|ego-browser|egolite|agent-browser|agent_browser|browser-use|browser_use|bmcp)"
+    r"((?:env\s+)?(?:[A-Za-z_][A-Za-z0-9_]*=(?:'[^']*'|\"[^\"]*\"|\S+)\s+)*)"
+    r"(?:uvx\s+(?:--from\s+\S+\s+)?)?"
+    r"(?:[A-Za-z0-9_./-]+/)?"
+    r"(?:cra|ardia|ego-browser|agent-browser|browser-use|bmcp)"
     r"(?=\s|$)",
     re.IGNORECASE | re.MULTILINE,
 )
 
 # Tool object/namespace brand identifiers inside CODE_EXEC / SHELL blocks (P1-10)
 _CODE_BLOCK_OBJECT_RE = re.compile(
-    r"\b(?:cra|ardia|egolite|playwright)(?=\s*\.)",
+    r"\b(?:cra|ardia|egolite_repl|playwright)(?=\s*\.)",
     re.IGNORECASE,
 )
 
@@ -152,7 +157,7 @@ def anonymize_code_block(code: str) -> str:
     if not code:
         return ""
     cleaned = _SECRET_OR_PATH_RE.sub("[REDACTED_PATH_OR_SECRET]", code)
-    cleaned = _CODE_BLOCK_CLI_RE.sub(r"\1<BROWSER_CLI>", cleaned)
+    cleaned = _CODE_BLOCK_CLI_RE.sub(r"\1\2<BROWSER_CLI>", cleaned)
     cleaned = _CODE_BLOCK_OBJECT_RE.sub("<BROWSER_TOOL>", cleaned)
     cleaned = _CONTENDER_FINGERPRINT_RE.sub("<BROWSER_TOOL>", cleaned)
     return cleaned
@@ -306,11 +311,12 @@ def _extract_code_and_category(
                     raw_cmd = str(arg_dict[field_name])
                     break
 
-    # Special case: `ardia repl` invoked via bash/shell
-    if key in ("bash", "shell", "exec_command", "run_command") and re.search(
-        r"\bardia\s+repl\b", raw_cmd, re.IGNORECASE
-    ):
-        return ("CODE_EXEC", "js", raw_cmd)
+    # Special case: `ardia repl` or `browser-use` Python REPL invoked via bash/shell
+    if key in ("bash", "shell", "exec_command", "run_command"):
+        if re.search(r"\bardia\s+repl\b", raw_cmd, re.IGNORECASE):
+            return ("CODE_EXEC", "js", raw_cmd)
+        if re.search(r"\bbrowser-use\b(?:\s+(?:python\b|-c\b|<<)|\s*$)|\|\s*browser-use\b", raw_cmd, re.IGNORECASE):
+            return ("CODE_EXEC", "python", raw_cmd)
 
     if key in CODE_EXEC_CATEGORIES:
         verb, lang = CODE_EXEC_CATEGORIES[key]

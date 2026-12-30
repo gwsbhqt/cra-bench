@@ -1,6 +1,6 @@
 """L0 No-LLM Protocol & Primitive Micro-Benchmark Runner (40 items, <= 45s).
 
-Drives contenders (`cra_mcp`, `playwright_mcp`, `chrome_devtools_mcp`, or built-in
+Drives contenders (`cra_mcp_std`, `playwright_mcp_std`, `chrome_devtools_mcp_std`, or built-in
 `local_http_probe` for fast CI/self-check) directly against the local `targets/`
 servers without calling any LLM, producing deterministic JSON + Markdown reports.
 """
@@ -35,13 +35,13 @@ from targets.launcher import TargetLauncher
 def _resolve_mcp_command(contender: str) -> list[str] | None:
     """Resolve stdio MCP command, preferring locally pinned node_modules/.bin binaries."""
     node_bin = _REPO_ROOT / "node_modules" / ".bin"
-    if contender == "playwright_mcp":
+    if contender == "playwright_mcp_std":
         for name in ("playwright-mcp", "mcp-server-playwright"):
             local_bin = node_bin / name
             if local_bin.is_file():
                 return [str(local_bin), "--headless", "--isolated"]
         return ["npx", "-y", "@playwright/mcp@latest", "--headless", "--isolated"]
-    if contender == "chrome_devtools_mcp":
+    if contender == "chrome_devtools_mcp_std":
         local_bin = node_bin / "chrome-devtools-mcp"
         if local_bin.is_file():
             return [str(local_bin), "--headless", "--isolated"]
@@ -249,7 +249,7 @@ def _evaluate_contender_l0(
         "schema_tokens_est": 0,
     }
 
-    if contender == "cra_mcp":
+    if contender == "cra_mcp_std":
         if skip_external_mcp:
             mcp_meta = {"available": False, "reason": "Skipped external MCP spawn (--dry-run)"}
         else:
@@ -430,7 +430,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--contenders",
         default="local_http_probe",
-        help="Comma-separated contenders (e.g. local_http_probe,cra_mcp,playwright_mcp,chrome_devtools_mcp)",
+        help="Comma-separated contenders (e.g. local_http_probe,cra_mcp_std,playwright_mcp_std,chrome_devtools_mcp_std)",
     )
     parser.add_argument("--out-dir", default=None, help="Directory to write l0_report.json and l0_report.md")
     parser.add_argument("--dry-run", action="store_true", help="Do not spawn external MCP binaries")

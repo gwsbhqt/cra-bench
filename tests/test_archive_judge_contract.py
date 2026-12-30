@@ -290,10 +290,10 @@ def test_raw_llm_io_capture_and_sanitization(tmp_path: Path) -> None:
 
     parsed = parse_pi_json_stream(ndjson)
     records = build_raw_llm_io_records(
-        run_id="t1-cra_mcp-aa11",
+        run_id="t1-cra_mcp_std-aa11",
         batch_id="b1",
         task_id="t1",
-        contender="cra_mcp",
+        contender="cra_mcp_std",
         model_display_name="example-flash-v1",
         harness_mode="native-parity",
         initial_prompt=f"Visit http://127.0.0.1:55123/app as {s['user']}",
@@ -336,7 +336,7 @@ def test_raw_llm_io_capture_and_sanitization(tmp_path: Path) -> None:
 def test_evidence_preserves_check_details_expected_got_and_blinds_contender() -> None:
     bundler = EvidenceBundler()
     bundle = bundler.build(
-        run_id="live_01-cra_mcp-abcd",
+        run_id="live_01-cra_mcp_std-abcd",
         task_spec={"task_id": "live_01", "track": "general_web", "prompt": "Find latest release version"},
         tool_calls=[
             {"step": 1, "tool_name": "mcp__cra__page_navigate", "args": {"url": "https://example.org/releases"}, "ok": True}
@@ -350,7 +350,7 @@ def test_evidence_preserves_check_details_expected_got_and_blinds_contender() ->
                     "ok": True,
                     "expected": "v2.4.1",
                     "got": "v2.4.1",
-                    "detail": "Normalized match for cra_mcp run",
+                    "detail": "Normalized match for cra_mcp_std run",
                 }
             ],
         },
@@ -362,7 +362,7 @@ def test_evidence_preserves_check_details_expected_got_and_blinds_contender() ->
     assert len(details) == 1
     assert details[0]["expected"] == "v2.4.1"
     assert details[0]["got"] == "v2.4.1"
-    assert "cra_mcp" not in json.dumps(d)
+    assert "cra_mcp_std" not in json.dumps(d)
 
 
 def test_llm_judge_hardening_max_tokens_reasoning_fallback_empty_retry_and_raw_trace() -> None:
@@ -531,8 +531,8 @@ def test_end_to_end_regrade_publish_run_and_gzip_sanitize_gate(tmp_path: Path) -
     )
 
     batch_dir = tmp_path / "runs" / "smoke_contract_01"
-    run1_id = "demo_t1-cra_mcp-1a2b"
-    run2_id = "demo_t1-playwright_mcp-3c4d"
+    run1_id = "demo_t1-cra_mcp_std-1a2b"
+    run2_id = "demo_t1-playwright_mcp_std-3c4d"
     (batch_dir / run1_id).mkdir(parents=True)
     (batch_dir / run2_id).mkdir(parents=True)
 
@@ -544,7 +544,7 @@ def test_end_to_end_regrade_publish_run_and_gzip_sanitize_gate(tmp_path: Path) -
                 "type": "run_meta",
                 "run_id": run1_id,
                 "task_id": "demo_t1",
-                "contender": "cra_mcp",
+                "contender": "cra_mcp_std",
                 "model_display_name": "example-flash-v1",
                 "system_prompt": f"System for {s['user']}",
                 "system_prompt_sha256": "a" * 64,
@@ -596,7 +596,7 @@ def test_end_to_end_regrade_publish_run_and_gzip_sanitize_gate(tmp_path: Path) -
         run_id=run1_id,
         batch_id="smoke_contract_01",
         task_id="demo_t1",
-        contender="cra_mcp",
+        contender="cra_mcp_std",
         model_display_name="example-flash-v1",
         pass_raw=True,
         pass_clean=True,
@@ -619,7 +619,7 @@ def test_end_to_end_regrade_publish_run_and_gzip_sanitize_gate(tmp_path: Path) -
                 "type": "run_meta",
                 "run_id": run2_id,
                 "task_id": "demo_t1",
-                "contender": "playwright_mcp",
+                "contender": "playwright_mcp_std",
                 "model_display_name": "example-flash-v1",
                 "system_prompt": "",
                 "system_prompt_sha256": "a" * 64,
@@ -663,7 +663,7 @@ def test_end_to_end_regrade_publish_run_and_gzip_sanitize_gate(tmp_path: Path) -
         run_id=run2_id,
         batch_id="smoke_contract_01",
         task_id="demo_t1",
-        contender="playwright_mcp",
+        contender="playwright_mcp_std",
         model_display_name="example-flash-v1",
         pass_raw=True,
         pass_clean=True,
@@ -713,7 +713,7 @@ def test_end_to_end_regrade_publish_run_and_gzip_sanitize_gate(tmp_path: Path) -
         }
 
     (batch_dir / "runs_verified.jsonl").write_text(
-        json.dumps(_base_rec(run1_id, "cra_mcp")) + "\n" + json.dumps(_base_rec(run2_id, "playwright_mcp")) + "\n",
+        json.dumps(_base_rec(run1_id, "cra_mcp_std")) + "\n" + json.dumps(_base_rec(run2_id, "playwright_mcp_std")) + "\n",
         encoding="utf-8",
     )
 
@@ -829,7 +829,7 @@ def test_end_to_end_regrade_publish_run_and_gzip_sanitize_gate(tmp_path: Path) -
         assert tr["dir"].startswith("traces/demo_t1__")
 
     # Inspect published grading_trace.json.gz for full Track A + Audit + Track B Judge trail
-    t1_trace = next(t for t in manifest["traces"] if t["contender"] == "cra_mcp")
+    t1_trace = next(t for t in manifest["traces"] if t["contender"] == "cra_mcp_std")
     loaded_gt = json.loads(gzip.open(archive_dir / t1_trace["grading_trace"], "rt", encoding="utf-8").read())
     assert str(loaded_gt["track_a"]["check_details"][0]["expected"]).lower() == "code-777"
     assert str(loaded_gt["track_a"]["check_details"][0].get("got", loaded_gt["track_a"]["check_details"][0].get("actual"))).lower() == "code-777"
@@ -855,7 +855,7 @@ def test_end_to_end_regrade_publish_run_and_gzip_sanitize_gate(tmp_path: Path) -
 
     # 4. Also verify publish_run aborts via SanitizeGateError if an un-sanitized token hits deny-list
     leaky_batch = tmp_path / "runs" / "leaky_batch"
-    leaky_rid = "t1-cra_mcp-9999"
+    leaky_rid = "t1-cra_mcp_std-9999"
     (leaky_batch / leaky_rid).mkdir(parents=True)
     write_raw_llm_io_gz(
         leaky_batch / leaky_rid / "raw_llm_io.jsonl.gz",
@@ -864,7 +864,7 @@ def test_end_to_end_regrade_publish_run_and_gzip_sanitize_gate(tmp_path: Path) -
                 "type": "run_meta",
                 "run_id": leaky_rid,
                 "task_id": "demo_t1",
-                "contender": "cra_mcp",
+                "contender": "cra_mcp_std",
                 "system_prompt": "",
                 "tool_schemas": [],
             }
@@ -876,14 +876,14 @@ def test_end_to_end_regrade_publish_run_and_gzip_sanitize_gate(tmp_path: Path) -
         gt1,
         sanitizer=san,
     )
-    bad_rec = _base_rec(leaky_rid, "cra_mcp")
+    bad_rec = _base_rec(leaky_rid, "cra_mcp_std")
     bad_rec["raw_llm_io_path"] = f"leaky_batch/{leaky_rid}/raw_llm_io.jsonl.gz"
     bad_rec["grading_trace_path"] = f"leaky_batch/{leaky_rid}/grading_trace.json.gz"
     bad_rec["extra_note"] = "bypass"
     (leaky_batch / "runs_verified.jsonl").write_text(json.dumps(bad_rec) + "\n", encoding="utf-8")
     # Pass an extra_deny_file matching a benign token in the archive to simulate gate failure
     deny_f = tmp_path / "deny.txt"
-    deny_f.write_text("cra_mcp\n", encoding="utf-8")
+    deny_f.write_text("cra_mcp_std\n", encoding="utf-8")
     with pytest.raises(SanitizeGateError):
         publish_run(
             leaky_batch,
@@ -1124,7 +1124,7 @@ def test_sanitizer_strips_small_data_uri_and_public_archive_deduplicates_history
 
     # sanitize_for_public_archive strips thinking/reasoning_content and deduplicates O(T^2) prefix messages
     raw_records = [
-        {"type": "run_meta", "run_id": "r1", "task_id": "t1", "contender": "cra_mcp"},
+        {"type": "run_meta", "run_id": "r1", "task_id": "t1", "contender": "cra_mcp_std"},
         {
             "type": "llm_request",
             "turn": 1,
@@ -1226,7 +1226,7 @@ def test_publish_run_rejects_missing_raw_logs_p0_circuit_disputed_and_release_ga
         (batch_dir / rid).mkdir(parents=True, exist_ok=True)
         write_raw_llm_io_gz(
             batch_dir / rid / "raw_llm_io.jsonl.gz",
-            [{"type": "run_meta", "run_id": rid, "task_id": "ardia_01_booking_wizard", "contender": "cra_mcp"}],
+            [{"type": "run_meta", "run_id": rid, "task_id": "ardia_01_booking_wizard", "contender": "cra_mcp_std"}],
             sanitizer=san,
         )
         write_grading_trace_gz(
@@ -1238,7 +1238,7 @@ def test_publish_run_rejects_missing_raw_logs_p0_circuit_disputed_and_release_ga
     # 1. Missing raw_llm_io.jsonl.gz -> ArchiveIntegrityError (NEVER fabricated!)
     b_missing = tmp_path / "runs" / "b_missing"
     b_missing.mkdir(parents=True)
-    rec1 = _make_rec("r_miss-cra_mcp-1111", "cra_mcp")
+    rec1 = _make_rec("r_miss-cra_mcp_std-1111", "cra_mcp_std")
     (b_missing / "runs_verified.jsonl").write_text(json.dumps(rec1) + "\n", encoding="utf-8")
     with pytest.raises(ArchiveIntegrityError):
         publish_run(b_missing, results_root, "b_missing", repo_root=REPO_ROOT, sanitizer=san, no_runtime_probe=True)
@@ -1247,9 +1247,9 @@ def test_publish_run_rejects_missing_raw_logs_p0_circuit_disputed_and_release_ga
     # 2. Unresolved DISPUTED judge_verdict -> PublishGateError
     b_disp = tmp_path / "runs" / "b_disp"
     b_disp.mkdir(parents=True)
-    rid_d = "r_disp-cra_mcp-2222"
+    rid_d = "r_disp-cra_mcp_std-2222"
     _write_valid_artifacts(b_disp, rid_d)
-    rec_d = _make_rec(rid_d, "cra_mcp", pass_clean=False, judge_verdict="DISPUTED")
+    rec_d = _make_rec(rid_d, "cra_mcp_std", pass_clean=False, judge_verdict="DISPUTED")
     (b_disp / "runs_verified.jsonl").write_text(json.dumps(rec_d) + "\n", encoding="utf-8")
     with pytest.raises(PublishGateError):
         publish_run(b_disp, results_root, "b_disp", repo_root=REPO_ROOT, sanitizer=san, no_runtime_probe=True)
@@ -1258,7 +1258,7 @@ def test_publish_run_rejects_missing_raw_logs_p0_circuit_disputed_and_release_ga
     b_p0 = tmp_path / "runs" / "b_p0"
     b_p0.mkdir(parents=True)
     p0_recs = []
-    for idx, cont in enumerate(("cra_mcp", "playwright_mcp", "chrome_devtools_mcp"), start=1):
+    for idx, cont in enumerate(("cra_mcp_std", "playwright_mcp_std", "chrome_devtools_mcp_std"), start=1):
         rid = f"r_p0-{cont}-{idx:04d}"
         _write_valid_artifacts(b_p0, rid)
         p0_recs.append(_make_rec(rid, cont, pass_clean=False, judge_verdict="FAIL"))
@@ -1272,10 +1272,10 @@ def test_publish_run_rejects_missing_raw_logs_p0_circuit_disputed_and_release_ga
     # 4. --release-gate enforces judge_calibrated == True, while local publish records judge_calibrated: false
     b_ok = tmp_path / "runs" / "b_ok"
     b_ok.mkdir(parents=True)
-    rid_ok = "r_ok-cra_mcp-3333"
+    rid_ok = "r_ok-cra_mcp_std-3333"
     _write_valid_artifacts(b_ok, rid_ok)
     (b_ok / "runs_verified.jsonl").write_text(
-        json.dumps(_make_rec(rid_ok, "cra_mcp", pass_clean=True, judge_verdict="PASS")) + "\n",
+        json.dumps(_make_rec(rid_ok, "cra_mcp_std", pass_clean=True, judge_verdict="PASS")) + "\n",
         encoding="utf-8",
     )
     with pytest.raises(PublishGateError):
@@ -1322,14 +1322,14 @@ def test_publish_run_rejects_missing_raw_logs_p0_circuit_disputed_and_release_ga
 def test_regrade_truly_reevaluates_local_tasks_into_separate_out_dir_immutably(tmp_path: Path) -> None:
     san = RuntimeSanitizer(probe_runtime_os=False)
     batch_dir = tmp_path / "runs" / "local_batch"
-    rid_hybrid = "l2c_01_off_by_one_pagination-cra_mcp-aa01"
+    rid_hybrid = "l2c_01_off_by_one_pagination-cra_mcp_std-aa01"
     (batch_dir / rid_hybrid).mkdir(parents=True)
 
     # Pure file-read trace (ZERO browser interaction -> P2-04 hybrid gate MUST flip pass_raw/pass_clean to False!)
     write_raw_llm_io_gz(
         batch_dir / rid_hybrid / "raw_llm_io.jsonl.gz",
         [
-            {"type": "run_meta", "run_id": rid_hybrid, "task_id": "l2c_01_off_by_one_pagination", "contender": "cra_mcp"},
+            {"type": "run_meta", "run_id": rid_hybrid, "task_id": "l2c_01_off_by_one_pagination", "contender": "cra_mcp_std"},
             {
                 "type": "tool_call",
                 "turn": 1,
@@ -1365,7 +1365,7 @@ def test_regrade_truly_reevaluates_local_tasks_into_separate_out_dir_immutably(t
             run_id=rid_hybrid,
             batch_id="local_batch",
             task_id="l2c_01_off_by_one_pagination",
-            contender="cra_mcp",
+            contender="cra_mcp_std",
             model_display_name="example-model",
             pass_raw=True,
             pass_clean=True,
@@ -1384,7 +1384,7 @@ def test_regrade_truly_reevaluates_local_tasks_into_separate_out_dir_immutably(t
         "run_id": rid_hybrid,
         "batch_id": "local_batch",
         "task_id": "l2c_01_off_by_one_pagination",
-        "contender": "cra_mcp",
+        "contender": "cra_mcp_std",
         "contender_tier": "os_core_5",
         "seat_type": "main",
         "harness_mode": "native-parity",
@@ -1487,7 +1487,7 @@ def test_pool_atomic_flush_resume_crash_survival_and_parity_gate_empty_fail(tmp_
     runner = ParallelPoolRunner(max_workers_by_wave={"wave_a": 2}, backpressure_enabled=False)
     recs1 = runner.run_all(
         tasks,
-        ["cra_mcp"],
+        ["cra_mcp_std"],
         _exec_first_pass,
         output_path=out_jsonl,
         resume=False,
@@ -1529,11 +1529,11 @@ def test_pool_atomic_flush_resume_crash_survival_and_parity_gate_empty_fail(tmp_
 
     kept, keys = load_resume_records(out_jsonl)
     assert len(kept) == 2
-    assert ("t_2", "cra_mcp") not in keys
+    assert ("t_2", "cra_mcp_std") not in keys
 
     recs2 = runner.run_all(
         tasks,
-        ["cra_mcp"],
+        ["cra_mcp_std"],
         _exec_resume,
         output_path=out_jsonl,
         resume=True,
@@ -1584,7 +1584,7 @@ def test_pi_driver_tool_shadow_fix_and_crash_isolation_and_cli_profiles(tmp_path
         run_id="r_p201",
         batch_id="b1",
         task_id="t1",
-        contender="cra_cli",
+        contender="cra_cli_std",
         model_display_name="example-model",
         harness_mode="native-parity",
         initial_prompt="hi",
@@ -1712,7 +1712,7 @@ def test_pi_driver_proxy_key_isolation_and_regrade_fail_closed_judge(
 
     def _fake_plan(contender_id: str, *, sandbox: Any, **_kw: Any) -> ContenderLaunchPlan:
         return ContenderLaunchPlan(
-            spec=CONTENDER_SPECS["cra_cli"],
+            spec=CONTENDER_SPECS["cra_cli_std"],
             harness_mode="native-parity",
             available=True,
             pi_env={
@@ -1759,7 +1759,7 @@ def test_pi_driver_proxy_key_isolation_and_regrade_fail_closed_judge(
     )
     run_rec = run_contender_task(
         task=task,
-        contender_id="cra_cli",
+        contender_id="cra_cli_std",
         batch_id="b_proxy",
         run_id="r_proxy_01",
         config=cfg,
@@ -1796,13 +1796,13 @@ def test_pi_driver_proxy_key_isolation_and_regrade_fail_closed_judge(
 
     # 2. Fail-Closed regrade: Judge exception & Judge FAIL MUST revoke pass_clean -> False
     batch_fc = tmp_path / "runs" / "b_fc"
-    rid_fc = "ardia_01_booking_wizard-cra_cli-fc01"
+    rid_fc = "ardia_01_booking_wizard-cra_cli_std-fc01"
     (batch_fc / rid_fc).mkdir(parents=True)
     san = RuntimeSanitizer(probe_runtime_os=False)
     write_raw_llm_io_gz(
         batch_fc / rid_fc / "raw_llm_io.jsonl.gz",
         [
-            {"type": "run_meta", "run_id": rid_fc, "task_id": "ardia_01_booking_wizard", "contender": "cra_cli"},
+            {"type": "run_meta", "run_id": rid_fc, "task_id": "ardia_01_booking_wizard", "contender": "cra_cli_std"},
             {"type": "llm_response", "turn": 1, "text": "Booked successfully"},
         ],
         sanitizer=san,
@@ -1813,7 +1813,7 @@ def test_pi_driver_proxy_key_isolation_and_regrade_fail_closed_judge(
             run_id=rid_fc,
             batch_id="b_fc",
             task_id="ardia_01_booking_wizard",
-            contender="cra_cli",
+            contender="cra_cli_std",
             model_display_name="example-model",
             pass_raw=True,
             pass_clean=True,
@@ -1904,10 +1904,10 @@ def test_build_raw_llm_io_aligns_turn_race_without_spurious_reconstructed_reques
     parsed = parse_pi_json_stream("\n".join(ndjson_lines), line_timestamps=timestamps)
 
     records = build_raw_llm_io_records(
-        run_id="l2c_01-cra_mcp-654c",
+        run_id="l2c_01-cra_mcp_std-654c",
         batch_id="b_race",
         task_id="l2c_01_off_by_one_pagination",
-        contender="cra_mcp",
+        contender="cra_mcp_std",
         model_display_name="example-model",
         harness_mode="native-parity",
         initial_prompt="diagnose bug",
@@ -1925,7 +1925,7 @@ def test_build_raw_llm_io_aligns_turn_race_without_spurious_reconstructed_reques
 
     # Confirm strict publish_run accepts this clean trace without raising ArchiveIntegrityError
     batch_dir = tmp_path / "runs" / "b_race"
-    rid = "l2c_01-cra_mcp-654c"
+    rid = "l2c_01-cra_mcp_std-654c"
     (batch_dir / rid).mkdir(parents=True)
     write_raw_llm_io_gz(batch_dir / rid / "raw_llm_io.jsonl.gz", records, sanitizer=san)
     write_grading_trace_gz(
@@ -1939,7 +1939,7 @@ def test_build_raw_llm_io_aligns_turn_race_without_spurious_reconstructed_reques
                 "run_id": rid,
                 "batch_id": "b_race",
                 "task_id": "l2c_01_off_by_one_pagination",
-                "contender": "cra_mcp",
+                "contender": "cra_mcp_std",
                 "contender_tier": "os_core_5",
                 "seat_type": "main",
                 "harness_mode": "native-parity",
@@ -1993,7 +1993,7 @@ def test_build_raw_llm_io_aligns_turn_race_without_spurious_reconstructed_reques
         run_id="r_miss",
         batch_id="b_race",
         task_id="t1",
-        contender="cra_mcp",
+        contender="cra_mcp_std",
         model_display_name="example-model",
         harness_mode="native-parity",
         initial_prompt="diagnose bug",
@@ -2062,7 +2062,7 @@ def test_r2_p0_b_c_d_e_and_p1_h_i_runtime_contracts(tmp_path: Path, monkeypatch:
     import io
     real_direct_post_read = direct_post_read
     fake_plan = ContenderLaunchPlan(
-        spec=CONTENDER_SPECS["cra_cli"],
+        spec=CONTENDER_SPECS["cra_cli_std"],
         harness_mode="native-parity",
         available=True,
         pi_env={"TZ": "UTC", "PATH": os.environ.get("PATH", "/usr/bin:/bin")},
@@ -2109,7 +2109,7 @@ def test_r2_p0_b_c_d_e_and_p1_h_i_runtime_contracts(tmp_path: Path, monkeypatch:
     )
     rec_err = run_contender_task(
         task=det_task,
-        contender_id="cra_cli",
+        contender_id="cra_cli_std",
         batch_id="b_stop",
         run_id="r_stop_01",
         config=cfg_err,
@@ -2217,7 +2217,7 @@ def test_r2_p0_b_c_d_e_and_p1_h_i_runtime_contracts(tmp_path: Path, monkeypatch:
     )
     rec_unconf = run_contender_task(
         task=hybrid_task,
-        contender_id="cra_cli",
+        contender_id="cra_cli_std",
         batch_id="b_unconf",
         run_id="r_unconf_01",
         config=cfg_unconf_judge,
@@ -2302,12 +2302,12 @@ def test_r2_p0_b_c_d_e_and_p1_h_i_runtime_contracts(tmp_path: Path, monkeypatch:
     unsolved_state = ardia.check()["app_state"]
 
     p0d_batch = tmp_path / "runs" / "p0d_batch"
-    rid_p0d = "ardia_01_booking_wizard-cra_mcp-d01"
+    rid_p0d = "ardia_01_booking_wizard-cra_mcp_std-d01"
     (p0d_batch / rid_p0d).mkdir(parents=True)
     write_raw_llm_io_gz(
         p0d_batch / rid_p0d / "raw_llm_io.jsonl.gz",
         [
-            {"type": "run_meta", "run_id": rid_p0d, "task_id": "ardia_01_booking_wizard", "contender": "cra_mcp"},
+            {"type": "run_meta", "run_id": rid_p0d, "task_id": "ardia_01_booking_wizard", "contender": "cra_mcp_std"},
             {"type": "llm_response", "turn": 1, "text": "Done"},
         ],
         sanitizer=san,
@@ -2318,7 +2318,7 @@ def test_r2_p0_b_c_d_e_and_p1_h_i_runtime_contracts(tmp_path: Path, monkeypatch:
             run_id=rid_p0d,
             batch_id="p0d_batch",
             task_id="ardia_01_booking_wizard",
-            contender="cra_mcp",
+            contender="cra_mcp_std",
             model_display_name="example-model",
             pass_raw=True,
             pass_clean=True,
@@ -2343,7 +2343,7 @@ def test_r2_p0_b_c_d_e_and_p1_h_i_runtime_contracts(tmp_path: Path, monkeypatch:
         "run_id": rid_p0d,
         "batch_id": "p0d_batch",
         "task_id": "ardia_01_booking_wizard",
-        "contender": "cra_mcp",
+        "contender": "cra_mcp_std",
         "contender_tier": "os_core_5",
         "seat_type": "main",
         "harness_mode": "native-parity",
@@ -2471,7 +2471,7 @@ def test_r2_p0_b_c_d_e_and_p1_h_i_runtime_contracts(tmp_path: Path, monkeypatch:
     runner = ParallelPoolRunner(max_workers_by_wave={"wave_a": 2}, backpressure_enabled=False)
     runner.run_all(
         pool_tasks,
-        ["cra_mcp"],
+        ["cra_mcp_std"],
         _pe_exec_pass1,
         output_path=pe_jsonl,
         resume=False,
@@ -2489,7 +2489,7 @@ def test_r2_p0_b_c_d_e_and_p1_h_i_runtime_contracts(tmp_path: Path, monkeypatch:
     with pytest.raises(ValueError, match="model_display_name"):
         runner.run_all(
             pool_tasks,
-            ["cra_mcp"],
+            ["cra_mcp_std"],
             _pe_exec_pass1,
             output_path=pe_jsonl,
             resume=True,
@@ -2499,7 +2499,7 @@ def test_r2_p0_b_c_d_e_and_p1_h_i_runtime_contracts(tmp_path: Path, monkeypatch:
     with pytest.raises(ValueError, match="tasks_sha256"):
         runner.run_all(
             pool_tasks[:2],
-            ["cra_mcp"],
+            ["cra_mcp_std"],
             _pe_exec_pass1,
             output_path=pe_jsonl,
             resume=True,
@@ -2535,7 +2535,7 @@ def test_r2_p0_b_c_d_e_and_p1_h_i_runtime_contracts(tmp_path: Path, monkeypatch:
 
     resumed_recs = runner.run_all(
         pool_tasks,
-        ["cra_mcp"],
+        ["cra_mcp_std"],
         _pe_exec_pass2,
         output_path=pe_jsonl,
         resume=True,

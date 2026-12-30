@@ -136,11 +136,12 @@ SENSITIVE_ENV_PREFIXES = (
 
 CONTENDER_SPECS: dict[str, ContenderSpec] = {
     # --- Main Leaderboard: os_core_5 (100% open-source reproducible) ---
-    "cra_mcp": ContenderSpec(
-        id="cra_mcp",
+    "cra_mcp_std": ContenderSpec(
+        id="cra_mcp_std",
         display_name="Cra (MCP)",
         contender_tier="os_core_5",
         seat_type="main",
+        execution_mode="std",
         mode="mcp",
         image_channel="mcp_inline",
         engine_family="cra",
@@ -153,11 +154,12 @@ CONTENDER_SPECS: dict[str, ContenderSpec] = {
         supports_tz_override=True,
         notes="Isolated background Cra instance pool via CRA_DATA_DIR + CRA_TEST_BACKGROUND=1.",
     ),
-    "playwright_mcp": ContenderSpec(
-        id="playwright_mcp",
+    "playwright_mcp_std": ContenderSpec(
+        id="playwright_mcp_std",
         display_name="Playwright MCP",
         contender_tier="os_core_5",
         seat_type="main",
+        execution_mode="std",
         mode="mcp",
         image_channel="mcp_inline",
         engine_family="chromium",
@@ -170,11 +172,12 @@ CONTENDER_SPECS: dict[str, ContenderSpec] = {
         supports_tz_override=True,
         notes="Pinned local @playwright/mcp with --headless --isolated.",
     ),
-    "chrome_devtools_mcp": ContenderSpec(
-        id="chrome_devtools_mcp",
+    "chrome_devtools_mcp_std": ContenderSpec(
+        id="chrome_devtools_mcp_std",
         display_name="Chrome DevTools MCP",
         contender_tier="os_core_5",
         seat_type="main",
+        execution_mode="std",
         mode="mcp",
         image_channel="mcp_inline",
         engine_family="chromium",
@@ -187,11 +190,12 @@ CONTENDER_SPECS: dict[str, ContenderSpec] = {
         supports_tz_override=True,
         notes="Pinned local chrome-devtools-mcp with --headless --isolated --user-data-dir.",
     ),
-    "browser_use": ContenderSpec(
-        id="browser_use",
+    "browser_use_mcp_repl": ContenderSpec(
+        id="browser_use_mcp_repl",
         display_name="browser-use (--cli-mcp)",
         contender_tier="os_core_5",
         seat_type="main",
+        execution_mode="repl",
         mode="mcp",
         image_channel="mcp_inline",
         engine_family="chromium",
@@ -202,13 +206,14 @@ CONTENDER_SPECS: dict[str, ContenderSpec] = {
         binary_or_pkg="uvx --from browser-use browser-use --cli-mcp",
         skill_source="",
         supports_tz_override=True,
-        notes="Upstream PyPI browser-use>=1.0 --cli-mcp with 3 hardlines enforced.",
+        notes="Upstream PyPI browser-use>=1.0 --cli-mcp persistent Python REPL (`browser_exec`) with 3 hardlines enforced.",
     ),
-    "agent_browser": ContenderSpec(
-        id="agent_browser",
+    "agent_browser_std": ContenderSpec(
+        id="agent_browser_std",
         display_name="agent-browser (CLI)",
         contender_tier="os_core_5",
         seat_type="main",
+        execution_mode="std",
         mode="cli",
         image_channel="cli_read_plus1",
         engine_family="chromium",
@@ -222,11 +227,12 @@ CONTENDER_SPECS: dict[str, ContenderSpec] = {
         notes="CLI + official skill with per-run --session and --profile isolation.",
     ),
     # --- Main Leaderboard: local_ext_2 (optional local closed-source extensions) ---
-    "ardia": ContenderSpec(
-        id="ardia",
+    "ardia_repl": ContenderSpec(
+        id="ardia_repl",
         display_name="Ardia (CLI)",
         contender_tier="local_ext_2",
         seat_type="main",
+        execution_mode="repl",
         mode="cli",
         image_channel="cli_read_plus1",
         engine_family="chromium",
@@ -239,11 +245,12 @@ CONTENDER_SPECS: dict[str, ContenderSpec] = {
         supports_tz_override=True,
         notes="Optional local extension; returns SKIPPED when binary is absent.",
     ),
-    "egolite": ContenderSpec(
-        id="egolite",
+    "egolite_repl": ContenderSpec(
+        id="egolite_repl",
         display_name="EgoLite (CLI)",
         contender_tier="local_ext_2",
         seat_type="main",
+        execution_mode="repl",
         mode="cli",
         image_channel="cli_read_plus1",
         engine_family="other",
@@ -262,6 +269,7 @@ CONTENDER_SPECS: dict[str, ContenderSpec] = {
         display_name="Cra (MCP --repl-only)",
         contender_tier="os_core_5",
         seat_type="ablation",
+        execution_mode="repl",
         mode="mcp",
         image_channel="mcp_inline",
         engine_family="cra",
@@ -272,14 +280,15 @@ CONTENDER_SPECS: dict[str, ContenderSpec] = {
         binary_or_pkg="Cra.app --mcp --repl-only",
         skill_source="",
         supports_tz_override=True,
-        parent_contender="cra_mcp",
+        parent_contender="cra_mcp_std",
         notes="Ablation variant exposing only browser_repl (~126 tok schema).",
     ),
-    "cra_cli": ContenderSpec(
-        id="cra_cli",
+    "cra_cli_std": ContenderSpec(
+        id="cra_cli_std",
         display_name="Cra (CLI compact)",
         contender_tier="os_core_5",
         seat_type="ablation",
+        execution_mode="std",
         mode="cli",
         image_channel="cli_read_plus1",
         engine_family="cra",
@@ -290,7 +299,7 @@ CONTENDER_SPECS: dict[str, ContenderSpec] = {
         binary_or_pkg="cra",
         skill_source="cra skill",
         supports_tz_override=True,
-        parent_contender="cra_mcp",
+        parent_contender="cra_mcp_std",
         notes="Ablation variant comparing CLI compact mode against native MCP.",
     ),
     "cra_cli_repl": ContenderSpec(
@@ -298,6 +307,7 @@ CONTENDER_SPECS: dict[str, ContenderSpec] = {
         display_name="Cra (CLI + REPL)",
         contender_tier="os_core_5",
         seat_type="ablation",
+        execution_mode="repl",
         mode="cli",
         image_channel="cli_read_plus1",
         engine_family="cra",
@@ -308,26 +318,8 @@ CONTENDER_SPECS: dict[str, ContenderSpec] = {
         binary_or_pkg="cra",
         skill_source="cra skill",
         supports_tz_override=True,
-        parent_contender="cra_mcp",
+        parent_contender="cra_mcp_std",
         notes="Ablation variant with CLI + browser_repl enabled.",
-    ),
-    "chrome_devtools_mcp_slim": ContenderSpec(
-        id="chrome_devtools_mcp_slim",
-        display_name="Chrome DevTools MCP (--slim)",
-        contender_tier="os_core_5",
-        seat_type="ablation",
-        mode="mcp",
-        image_channel="mcp_inline",
-        engine_family="chromium",
-        max_slots=8,
-        max_instances=None,
-        mem_reserve_mb=1600,
-        allow_strict_bash_bridge=True,
-        binary_or_pkg="chrome-devtools-mcp --slim",
-        skill_source="",
-        supports_tz_override=True,
-        parent_contender="chrome_devtools_mcp",
-        notes="Ablation variant comparing slim schema footprint.",
     ),
 }
 
@@ -764,7 +756,7 @@ def _seed_chrome_download_prefs(profile_dir: Path, download_dir: Path) -> None:
 
 
 class HeadlessChromeInstance:
-    """Host-side isolated headless Chrome for contenders connecting via CDP (`browser_use`)."""
+    """Host-side isolated headless Chrome for contenders connecting via CDP (`browser_use_mcp_repl`)."""
 
     def __init__(
         self,
@@ -2020,8 +2012,8 @@ def build_contender_launch_plan(
     )
     base_tz_applied = bool(base_pi_env.get("TZ"))
 
-    # --- Cra family (cra_mcp, cra_mcp_repl, cra_cli, cra_cli_repl) ---
-    if contender_id in {"cra_mcp", "cra_mcp_repl", "cra_cli", "cra_cli_repl"}:
+    # --- Cra family (cra_mcp_std, cra_mcp_repl, cra_cli_std, cra_cli_repl) ---
+    if contender_id in {"cra_mcp_std", "cra_mcp_repl", "cra_cli_std", "cra_cli_repl"}:
         cra_exe = resolve_cra_executable(config.contenders.cra_app_path)
         if cra_exe is None:
             return ContenderLaunchPlan(
@@ -2082,7 +2074,7 @@ def build_contender_launch_plan(
                 cra_repl_only=repl_only,
             )
 
-        # CLI ablation variants (cra_cli / cra_cli_repl)
+        # CLI ablation variants (cra_cli_std / cra_cli_repl)
         cra_cli_wrapper = sandbox.bin_dir / "cra"
         cra_cli_wrapper.write_text(
             f'#!/bin/sh\nexec "{cra_exe}" --cli "$@"\n',
@@ -2114,7 +2106,7 @@ def build_contender_launch_plan(
         )
 
     # --- Playwright MCP ---
-    if contender_id == "playwright_mcp":
+    if contender_id == "playwright_mcp_std":
         pw_bin = _find_node_bin(root, "playwright-mcp") or _find_node_bin(root, "mcp-server-playwright")
         if pw_bin is None:
             return ContenderLaunchPlan(
@@ -2129,7 +2121,7 @@ def build_contender_launch_plan(
             return ContenderLaunchPlan(
                 spec=spec,
                 available=False,
-                skip_reason="SKIPPED (missing pinned Chromium binary for playwright_mcp; run './scripts/setup-local.sh --with-chromium' or set CRA_BENCH_ALLOW_SYSTEM_CHROME=1)",
+                skip_reason="SKIPPED (missing pinned Chromium binary for playwright_mcp_std; run './scripts/setup-local.sh --with-chromium' or set CRA_BENCH_ALLOW_SYSTEM_CHROME=1)",
                 harness_mode=mode,
             )
         # Do NOT pass restrictive `--caps=...`; default exposes full official Playwright MCP toolset.
@@ -2177,8 +2169,8 @@ def build_contender_launch_plan(
             tz_applied=bool(base_tz_applied and pw_env.get("TZ")),
         )
 
-    # --- Chrome DevTools MCP (main & slim-category ablation) ---
-    if contender_id in {"chrome_devtools_mcp", "chrome_devtools_mcp_slim"}:
+    # --- Chrome DevTools MCP ---
+    if contender_id == "chrome_devtools_mcp_std":
         cdt_bin = _find_node_bin(root, "chrome-devtools-mcp")
         if cdt_bin is None:
             return ContenderLaunchPlan(
@@ -2192,7 +2184,7 @@ def build_contender_launch_plan(
             return ContenderLaunchPlan(
                 spec=spec,
                 available=False,
-                skip_reason="SKIPPED (missing pinned Chromium binary for chrome_devtools_mcp; run './scripts/setup-local.sh --with-chromium' or set CRA_BENCH_ALLOW_SYSTEM_CHROME=1)",
+                skip_reason="SKIPPED (missing pinned Chromium binary for chrome_devtools_mcp_std; run './scripts/setup-local.sh --with-chromium' or set CRA_BENCH_ALLOW_SYSTEM_CHROME=1)",
                 harness_mode=mode,
             )
         # chrome-devtools-mcp: --userDataDir and --isolated are mutually exclusive.
@@ -2207,8 +2199,6 @@ def build_contender_launch_plan(
             "--chrome-arg=--no-sandbox",
             f"--workspace={sandbox.root_dir}",
         ]
-        if contender_id == "chrome_devtools_mcp_slim":
-            mcp_cmd.append("--slim")
         cdt_env = dict(base_pi_env)
         cdt_env["CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS"] = "1"
         mcp_cfg = {
@@ -2239,7 +2229,7 @@ def build_contender_launch_plan(
         )
 
     # --- browser-use>=1.0 --cli-mcp (3 hardlines enforced) ---
-    if contender_id == "browser_use":
+    if contender_id == "browser_use_mcp_repl":
         cmd = _resolve_browser_use_command(config, root)
         validate_browser_use_command(cmd)
         first_bin = shutil.which(cmd[0]) if not Path(cmd[0]).is_file() else cmd[0]
@@ -2255,7 +2245,7 @@ def build_contender_launch_plan(
             return ContenderLaunchPlan(
                 spec=spec,
                 available=False,
-                skip_reason="SKIPPED (missing pinned Chromium binary for browser_use; run './scripts/setup-local.sh --with-chromium' or set CRA_BENCH_ALLOW_SYSTEM_CHROME=1)",
+                skip_reason="SKIPPED (missing pinned Chromium binary for browser_use_mcp_repl; run './scripts/setup-local.sh --with-chromium' or set CRA_BENCH_ALLOW_SYSTEM_CHROME=1)",
                 harness_mode=mode,
             )
         resolved_cmd = [first_bin, *cmd[1:]]
@@ -2305,7 +2295,7 @@ def build_contender_launch_plan(
         )
 
     # --- agent-browser (CLI + official core skill) ---
-    if contender_id == "agent_browser":
+    if contender_id == "agent_browser_std":
         ab_cfg = config.contenders.agent_browser_bin
         resolved_path: Path | None = None
         if ab_cfg == "agent-browser":
@@ -2328,7 +2318,7 @@ def build_contender_launch_plan(
             return ContenderLaunchPlan(
                 spec=spec,
                 available=False,
-                skip_reason="SKIPPED (missing pinned Chromium binary for agent_browser; run './scripts/setup-local.sh --with-chromium' or set CRA_BENCH_ALLOW_SYSTEM_CHROME=1)",
+                skip_reason="SKIPPED (missing pinned Chromium binary for agent_browser_std; run './scripts/setup-local.sh --with-chromium' or set CRA_BENCH_ALLOW_SYSTEM_CHROME=1)",
                 harness_mode=mode,
             )
         _seed_chrome_download_prefs(sandbox.profile_dir, sandbox.download_dir)
@@ -2359,8 +2349,8 @@ def build_contender_launch_plan(
             agent_browser_bin=resolved_path,
         )
 
-    # --- local_ext_2: ardia (transparent SKIPPED if absent) ---
-    if contender_id == "ardia":
+    # --- local_ext_2: ardia_repl (transparent SKIPPED if absent) ---
+    if contender_id == "ardia_repl":
         ardia_cli, ardia_app = _detect_ardia_binaries(config, root)
         if ardia_cli is None or ardia_app is None:
             return ContenderLaunchPlan(
@@ -2402,8 +2392,8 @@ def build_contender_launch_plan(
             ardia_session_name=session_name,
         )
 
-    # --- local_ext_2: egolite (isolated headless app + Mach server name, transparent SKIPPED if absent) ---
-    if contender_id == "egolite":
+    # --- local_ext_2: egolite_repl (isolated headless app + Mach server name, transparent SKIPPED if absent) ---
+    if contender_id == "egolite_repl":
         ego_cli, ego_app = _detect_egolite_binaries(config, root)
         if ego_cli is None or ego_app is None:
             return ContenderLaunchPlan(

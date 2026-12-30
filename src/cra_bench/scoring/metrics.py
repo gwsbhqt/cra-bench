@@ -407,6 +407,7 @@ class ContenderMetrics:
     violations: int
     infra_errors: int
     skipped: bool = False
+    execution_mode: str = "std"
     task_broken_count: int = 0
     raw_valid_total: int = 0
     usage_missing: bool = False
@@ -427,6 +428,7 @@ class ContenderMetrics:
             "contender": self.contender,
             "contender_tier": self.contender_tier,
             "seat_type": self.seat_type,
+            "execution_mode": self.execution_mode,
             "protocol_mode": self.protocol_mode,
             "protocol_badge": self.protocol_badge,
             "valid_total": self.valid_total,
@@ -464,23 +466,57 @@ class ContenderMetrics:
         }
 
 
+def resolve_execution_mode(
+    contender: str,
+    execution_mode: str = "",
+) -> str:
+    """Resolve canonical execution mode ('std' or 'repl') from record, CONTENDER_SPECS, or ID suffix."""
+    explicit = (execution_mode or "").strip().lower()
+    if explicit in ("std", "repl"):
+        return explicit
+    if contender:
+        try:
+            from cra_bench.harness.contenders import CONTENDER_SPECS
+
+            spec = CONTENDER_SPECS.get(contender)
+            if spec is not None:
+                spec_mode = str(getattr(spec, "execution_mode", "") or "").strip().lower()
+                if spec_mode in ("std", "repl"):
+                    return spec_mode
+        except Exception:
+            pass
+    cid = (contender or "").strip().lower()
+    if cid.endswith("_repl"):
+        return "repl"
+    return "std"
+
+
 def resolve_protocol_badge(
     protocol_mode: str,
     contender: str = "",
     image_channel: str = "",
 ) -> str:
     ic = (image_channel or "").lower()
+    if not ic and contender:
+        try:
+            from cra_bench.harness.contenders import CONTENDER_SPECS
+
+            spec = CONTENDER_SPECS.get(contender)
+            if spec is not None:
+                ic = str(getattr(spec, "image_channel", "") or "").lower()
+        except Exception:
+            pass
     if ic == "mcp_inline":
         return "[MCP Native Image Block]"
     if ic == "cli_read_plus1":
         return "[CLI Image Read +1 Turn]"
     pm = (protocol_mode or "").lower()
     cid = (contender or "").lower()
-    if pm in ("native_mcp", "mcp") or (pm == "native-parity" and any(k in cid for k in ("mcp", "browser_use"))):
+    if pm in ("native_mcp", "mcp") or (pm == "native-parity" and "mcp" in cid):
         return "[MCP Native Image Block]"
     if pm in ("cli_skill", "cli", "strict_bash", "strict-bash"):
         return "[CLI Image Read +1 Turn]"
-    if any(k in cid for k in ("agent_browser", "ardia", "egolite", "_cli")):
+    if any(k in cid for k in ("agent_browser_std", "ardia_repl", "egolite_repl", "_cli")):
         return "[CLI Image Read +1 Turn]"
     return "[MCP Native Image Block]"
 
@@ -489,7 +525,7 @@ def compute_leaderboard_metrics(
     records: list[dict[str, Any]],
     *,
     pricing_table: PricingTable | None = None,
-    baseline_contender: str = "cra_mcp",
+    baseline_contender: str = "cra_mcp_std",
     min_pass_count_gate: int = 5,
     min_abs_pass_rate_gate: float = 0.30,
     relative_pass_rate_factor: float = 0.70,
@@ -590,6 +626,7 @@ def compute_leaderboard_metrics(
         sample_rec = runs[0]
         tier = str(sample_rec.get("contender_tier", "os_core_5"))
         seat = str(sample_rec.get("seat_type", "main"))
+        exec_mode = resolve_execution_mode(cont, str(sample_rec.get("execution_mode") or ""))
         pm = str(sample_rec.get("protocol_mode") or sample_rec.get("harness_mode") or "native_mcp")
         badge = resolve_protocol_badge(pm, cont, str(sample_rec.get("image_channel") or ""))
 
@@ -730,6 +767,7 @@ def compute_leaderboard_metrics(
             contender=cont,
             contender_tier=tier,
             seat_type=seat,
+            execution_mode=exec_mode,
             protocol_mode=pm,
             protocol_badge=badge,
             valid_total=valid_total,

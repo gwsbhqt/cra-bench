@@ -503,7 +503,7 @@ def test_contender_launch_plan_sets_tz_applied_truthfully(
         sb = RunSandbox.create(batch_id="tz-batch", run_id="r1", sandbox_root=sb_root, repo_root=repo)
         cfg = BenchConfig()
 
-        plan_utc = build_contender_launch_plan("playwright_mcp", config=cfg, sandbox=sb, repo_root=repo)
+        plan_utc = build_contender_launch_plan("playwright_mcp_std", config=cfg, sandbox=sb, repo_root=repo)
         assert plan_utc.available is True
         assert plan_utc.tz_applied is True
         assert plan_utc.pi_env["TZ"] == "UTC"
@@ -513,7 +513,7 @@ def test_contender_launch_plan_sets_tz_applied_truthfully(
         assert "OPENAI_API_KEY" not in plan_utc.mcp_config["env"]
 
         plan_no_tz = build_contender_launch_plan(
-            "playwright_mcp", config=cfg, sandbox=sb, repo_root=repo, tz=""
+            "playwright_mcp_std", config=cfg, sandbox=sb, repo_root=repo, tz=""
         )
         assert plan_no_tz.tz_applied is False
         assert "TZ" not in plan_no_tz.pi_env
@@ -758,7 +758,7 @@ def _write_minimal_publish_batch(
     *,
     run_id: str,
     task_id: str = "ardia_01_booking_wizard",
-    contender: str = "cra_mcp",
+    contender: str = "cra_mcp_std",
     grading_trace: dict[str, Any] | None = None,
 ) -> Path:
     run_dir = batch_dir / run_id
@@ -819,7 +819,7 @@ def test_p0_f_public_grading_trace_strips_reasoning_and_raw_payloads_keeps_verdi
 ) -> None:
     san = RuntimeSanitizer(probe_runtime_os=False)
     batch_dir = tmp_path / "runs" / "b_p0f"
-    rid = "r_p0f-cra_mcp-1001"
+    rid = "r_p0f-cra_mcp_std-1001"
     leaked_gateway_model = "internal-deploy-model-20260101"
     leaked_reasoning = "PRIVATE_COT_CHAIN_SHOULD_NOT_PUBLISH"
 
@@ -965,7 +965,7 @@ def test_p0_a_and_p1_l_publish_profile_matrix_check_and_atomic_index_safety(
 ) -> None:
     san = RuntimeSanitizer(probe_runtime_os=False)
     batch_dir = tmp_path / "runs" / "b_partial"
-    _write_minimal_publish_batch(batch_dir, run_id="r_part-cra_mcp-1002")
+    _write_minimal_publish_batch(batch_dir, run_id="r_part-cra_mcp_std-1002")
     results_root = tmp_path / "results"
 
     # P0-A: profile="release" with missing tasks/contenders is rejected unless allow_partial=True

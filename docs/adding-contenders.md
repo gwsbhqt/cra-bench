@@ -8,9 +8,10 @@ This guide explains how to integrate a new browser automation contender or contr
 
 Register the contender in `src/cra_bench/harness/contenders.py` using the standard contract:
 
-- `contender_id`: concise lowercase identifier (e.g., `example_mcp`).
+- `contender_id`: concise lowercase identifier suffixed with `_std` or `_repl` (e.g., `example_mcp_std`).
+- `execution_mode`: `"std"` for single-step atomic tool calls or `"repl"` for persistent script/REPL orchestration (surfaced in the leaderboard `Mode` column).
 - `contender_tier`: `"os_core_5"` for broadly available open-source contenders, or `"local_ext_2"` for optional/local extensions.
-- `seat_type`: `"main"` for the vendor's single official default seat, or `"ablation"` for alternative modes (REPL, slimmed schemas, CLI variants). Both Track 1 and Track 2 primary leaderboards include only `seat_type == "main"`.
+- `seat_type`: `"main"` for primary leaderboard seats (currently 7 main seats: 4 `std` + 3 `repl`), or `"ablation"` for alternative Cra variants (currently 3 seats: `cra_mcp_repl`, `cra_cli_std`, `cra_cli_repl`). Both Track 1 and Track 2 primary leaderboards include only `seat_type == "main"`.
 - `mode`: `"mcp"` (attached via `extensions/pi-mcp-single.ts`) or `"cli"` (isolated `bash,read` + official `SKILL.md`).
 - `image_channel`: explicitly declare `"mcp_inline"` vs `"cli_read_plus1"`.
 - `engine_family`: `"cra"`, `"chromium"`, or `"other"` (used for configurable `--family-cap` scheduling).

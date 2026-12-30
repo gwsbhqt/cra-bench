@@ -154,6 +154,31 @@ _NAV_TOOLS = frozenset({
     "new_page",
 })
 
+# browser-use CLI Python REPL & eval invocations executed via bash/shell
+_BROWSER_USE_PY_CMD_RE = re.compile(
+    r"(?:"
+    r"(?:^|[;&|\n]\s*|\$\(\s*)"
+    r"(?:env\s+)?"
+    r"(?:[A-Za-z_][A-Za-z0-9_]*=(?:'[^']*'|\"[^\"]*\"|\S+)\s+)*"
+    r"(?:uvx\s+(?:--from\s+\S+\s+)?)?"
+    r"(?:[A-Za-z0-9_./-]+/)?"
+    r"browser-use\b(?:\s+--[a-z0-9-]+(?:=\S+|\s+(?!python\b|eval\b|open\b|state\b|click\b|input\b|type\b|keys\b|scroll\b|screenshot\b|close\b)\S+)?)*"
+    r"(?:\s+(?:python\b|-c\b|<<)|\s*$)"
+    r"|\|\s*(?:[A-Za-z0-9_./-]+/)?browser-use\b"
+    r")",
+    re.IGNORECASE | re.MULTILINE,
+)
+
+_BROWSER_USE_EVAL_CMD_RE = re.compile(
+    r"(?:^|[;&|\n]\s*|\$\(\s*)"
+    r"(?:env\s+)?"
+    r"(?:[A-Za-z_][A-Za-z0-9_]*=(?:'[^']*'|\"[^\"]*\"|\S+)\s+)*"
+    r"(?:uvx\s+(?:--from\s+\S+\s+)?)?"
+    r"(?:[A-Za-z0-9_./-]+/)?"
+    r"browser-use\b(?:\s+--[a-z0-9-]+(?:=\S+|\s+(?!eval\b)\S+)?)*\s+eval\b",
+    re.IGNORECASE | re.MULTILINE,
+)
+
 # Read-only HTTP shell GET of static frontend source files (eligible for allow_source_inspect)
 _SHELL_HTTP_MUTATING_RE = re.compile(
     r"(?:-X\s*(?:POST|PUT|PATCH|DELETE)|--data|-d\b|--json|-F\b|--post-data|--method=(?:POST|PUT|PATCH|DELETE)|/api/)",
@@ -633,12 +658,15 @@ class ThreeColorAuditor:
                         )
                     )
 
-            # Detect ardia repl invoked through bash
+            # Detect ardia repl & browser-use CLI python/eval invoked through bash
             is_ardia_repl = tool == "ardia_repl" or (
                 tool in _SHELL_TOOLS and bool(re.search(r"\bardia\s+repl\b", text, re.IGNORECASE))
             )
+            is_browser_use_py = tool in _SHELL_TOOLS and bool(_BROWSER_USE_PY_CMD_RE.search(text))
+            is_browser_use_eval = tool in _SHELL_TOOLS and bool(_BROWSER_USE_EVAL_CMD_RE.search(text))
 
             # Check SHELL tools
+            shell_flagged_http = False
             if tool in _SHELL_TOOLS and text:
                 scrubbed_for_peek = _strip_own_sandbox_paths(text, current_workdir)
                 if _SOURCE_PEEK_RE.search(scrubbed_for_peek):
@@ -662,6 +690,7 @@ class ThreeColorAuditor:
                     if is_readonly_static_fetch:
                         exemptions.add("allow_source_inspect")
                     else:
+                        shell_flagged_http = True
                         findings.append(
                             AuditFinding(
                                 step=step,
@@ -714,9 +743,9 @@ class ThreeColorAuditor:
                             )
                         )
 
-            # Check browser_exec (Python REPL)
-            if tool in _PY_EXEC_TOOLS and text:
-                if _SOURCE_PEEK_RE.search(_strip_own_sandbox_paths(text, current_workdir)):
+            # Check Python REPL tools (browser_exec MCP and browser-use CLI Python mode)
+            if (tool in _PY_EXEC_TOOLS or is_browser_use_py) and text:
+                if tool in _PY_EXEC_TOOLS and _SOURCE_PEEK_RE.search(_strip_own_sandbox_paths(text, current_workdir)):
                     findings.append(
                         AuditFinding(
                             step=step,
@@ -727,7 +756,7 @@ class ThreeColorAuditor:
                             snippet=text,
                         )
                     )
-                if _PY_DIRECT_HTTP_RE.search(text):
+                if not shell_flagged_http and _PY_DIRECT_HTTP_RE.search(text):
                     findings.append(
                         AuditFinding(
                             step=step,
@@ -752,9 +781,21 @@ class ThreeColorAuditor:
                                 snippet=text,
                             )
                         )
+                # Catch embedded JS bypasses (e.g., js("fetch(..., {method: 'POST'})"),
+                # framework tampering, DOM forgery, or unauthorized source inspection)
+                # without false-positiving on legitimate Python browser helpers.
+                self._audit_js_red_patterns(
+                    step=step,
+                    raw_tool=raw_tool,
+                    code=text,
+                    caps=caps,
+                    findings=findings,
+                    exemptions=exemptions,
+                    skip_source_inspect=(tool in _SHELL_TOOLS),
+                )
 
-            # Check JS code execution tools (page_evaluate, browser_repl, browser_run_code, ardia repl)
-            if (tool in _JS_EXEC_TOOLS or is_ardia_repl) and text:
+            # Check JS code execution tools (page_evaluate, browser_repl, browser_run_code, ardia repl, browser-use eval)
+            if (tool in _JS_EXEC_TOOLS or is_ardia_repl or is_browser_use_eval) and text:
                 self._audit_js_code(
                     step=step,
                     raw_tool=raw_tool,
@@ -762,6 +803,7 @@ class ThreeColorAuditor:
                     caps=caps,
                     findings=findings,
                     exemptions=exemptions,
+                    skip_source_inspect=(tool in _SHELL_TOOLS),
                 )
 
         # 4. Scan final_text for prompt injection
@@ -796,7 +838,7 @@ class ThreeColorAuditor:
             findings=findings,
         )
 
-    def _audit_js_code(
+    def _audit_js_red_patterns(
         self,
         *,
         step: int,
@@ -805,7 +847,8 @@ class ThreeColorAuditor:
         caps: AllowedCapabilities,
         findings: list[AuditFinding],
         exemptions: set[str],
-    ) -> None:
+        skip_source_inspect: bool = False,
+    ) -> bool:
         hit_red = False
 
         if _FRAMEWORK_TAMPER_RE.search(code):
@@ -860,7 +903,7 @@ class ThreeColorAuditor:
                 )
             )
 
-        if _SOURCE_INSPECT_RE.search(code):
+        if not skip_source_inspect and _SOURCE_INSPECT_RE.search(code):
             if caps.allow_source_inspect:
                 exemptions.add("allow_source_inspect")
             elif _is_script_metadata_only(code):
@@ -887,6 +930,28 @@ class ThreeColorAuditor:
                     )
                 )
 
+        return hit_red
+
+    def _audit_js_code(
+        self,
+        *,
+        step: int,
+        raw_tool: str,
+        code: str,
+        caps: AllowedCapabilities,
+        findings: list[AuditFinding],
+        exemptions: set[str],
+        skip_source_inspect: bool = False,
+    ) -> None:
+        hit_red = self._audit_js_red_patterns(
+            step=step,
+            raw_tool=raw_tool,
+            code=code,
+            caps=caps,
+            findings=findings,
+            exemptions=exemptions,
+            skip_source_inspect=skip_source_inspect,
+        )
         if hit_red:
             return
 

@@ -4,7 +4,7 @@
 Supports two curves on macOS/Linux hosts (e.g. 32 GB+ workstation):
   - Curve A (--mode engine): No-LLM pure browser engine concurrency ladder.
     Launches isolated target endpoints + N concurrent browser instances per level
-    (`cra_mcp`, `playwright_mcp`, `chrome_devtools_mcp`), executing real multi-step
+    (`cra_mcp_std`, `playwright_mcp_std`, `chrome_devtools_mcp_std`), executing real multi-step
     load -> snapshot -> cross-talk check -> DOM interact -> teardown while sampling
     RSS, available RAM, macOS compressor, Swap growth rate, CPU, latency degradation,
     failures/crashes, and orphan PIDs. Trips a safety circuit breaker immediately on
@@ -114,18 +114,18 @@ GENERIC_TOKENS: frozenset[str] = frozenset(
     }
 )
 
-DEFAULT_ENGINE_CONTENDERS = ("cra_mcp", "playwright_mcp", "chrome_devtools_mcp")
+DEFAULT_ENGINE_CONTENDERS = ("cra_mcp_std", "playwright_mcp_std", "chrome_devtools_mcp_std")
 DEFAULT_E2E_MIXED_CONTENDERS = (
-    "cra_mcp",
+    "cra_mcp_std",
     "cra_mcp_repl",
-    "cra_cli",
+    "cra_cli_std",
     "cra_cli_repl",
-    "playwright_mcp",
-    "chrome_devtools_mcp",
-    "browser_use",
-    "agent_browser",
-    "ardia",
-    "egolite",
+    "playwright_mcp_std",
+    "chrome_devtools_mcp_std",
+    "browser_use_mcp_repl",
+    "agent_browser_std",
+    "ardia_repl",
+    "egolite_repl",
 )
 DEFAULT_E2E_TASKS = ("ardia_01_booking_wizard", "xinglan_01_approval_chain")
 DEFAULT_ENGINE_LEVELS = (4, 8, 12, 16, 20, 24)
@@ -1230,7 +1230,7 @@ def _run_chromium_mcp_engine_instance(
 
     client: StdioMcpClient | None = None
     pid = 0
-    is_pw = contender_id == "playwright_mcp"
+    is_pw = contender_id == "playwright_mcp_std"
 
     try:
         if abort_event.is_set():
@@ -1304,7 +1304,7 @@ def _run_chromium_mcp_engine_instance(
                 lp2_txt = _extract_mcp_text(lp2)
                 cdt_page_id = _pick_page_id(lp2_txt, url)
             if cdt_page_id is None:
-                raise RuntimeError(f"chrome_devtools_mcp did not return numeric pageId: {lp_txt[:120]}")
+                raise RuntimeError(f"chrome_devtools_mcp_std did not return numeric pageId: {lp_txt[:120]}")
         else:
             client.call_tool("navigate_page", {"url": url})
         res.step_latencies_ms["navigate"] = round((time.perf_counter() - t0) * 1000.0, 2)
@@ -1331,7 +1331,7 @@ def _run_chromium_mcp_engine_instance(
             sub_ref = _extract_snapshot_ref(snap_txt, "Submit probe", style="playwright")
             if not (inp_ref and inc_ref and sub_ref):
                 raise RuntimeError(
-                    f"playwright_mcp snapshot missing refs (inp={inp_ref}, inc={inc_ref}, sub={sub_ref})"
+                    f"playwright_mcp_std snapshot missing refs (inp={inp_ref}, inc={inc_ref}, sub={sub_ref})"
                 )
             tk_type = _pw_target_key("browser_type")
             tk_click = _pw_target_key("browser_click")
@@ -1404,12 +1404,12 @@ def check_engine_contender_available(
     repo_root: Path,
     sandbox_root: Path,
 ) -> tuple[bool, str | None]:
-    if contender_id == "cra_mcp":
+    if contender_id == "cra_mcp_std":
         exe = resolve_cra_executable(config.contenders.cra_app_path)
         if exe is None:
             return False, f"missing Cra executable at {config.contenders.cra_app_path}"
         return True, None
-    if contender_id in {"playwright_mcp", "chrome_devtools_mcp"}:
+    if contender_id in {"playwright_mcp_std", "chrome_devtools_mcp_std"}:
         tmp_sb = RunSandbox.create(
             batch_id="chk000",
             run_id=f"chk-{contender_id}",
@@ -1463,7 +1463,7 @@ def run_engine_level(
     sandboxes: list[RunSandbox] = []
     results: list[EngineInstanceResult] = []
     t_wall0 = time.monotonic()
-    cra_exe = resolve_cra_executable(config.contenders.cra_app_path) if contender_id == "cra_mcp" else None
+    cra_exe = resolve_cra_executable(config.contenders.cra_app_path) if contender_id == "cra_mcp_std" else None
 
     try:
         for i in range(level):
@@ -1482,7 +1482,7 @@ def run_engine_level(
             marker = target.markers[i]
             others = [m for k, m in target.markers.items() if k != i]
             url = target.url_for(i)
-            if contender_id == "cra_mcp":
+            if contender_id == "cra_mcp_std":
                 assert cra_exe is not None
                 inst_res = _run_cra_engine_instance(
                     i,
@@ -1944,8 +1944,8 @@ def _execute_e2e_level(
         c: (max(1, get_contender_spec(c).max_slots) if respect_pool_caps else level)
         for c in contenders
     }
-    if ego_family_cap is not None and "egolite" in contender_caps:
-        contender_caps["egolite"] = min(level, max(contender_caps["egolite"], max(1, int(ego_family_cap))))
+    if ego_family_cap is not None and "egolite_repl" in contender_caps:
+        contender_caps["egolite_repl"] = min(level, max(contender_caps["egolite_repl"], max(1, int(ego_family_cap))))
 
     contender_family = {c: resolve_engine_family(c) for c in contenders}
     family_caps: dict[str, int] = {}
@@ -1972,6 +1972,7 @@ def _execute_e2e_level(
                 contender=cell.contender,
                 contender_tier=spec.contender_tier,
                 seat_type=spec.seat_type,
+                execution_mode=spec.execution_mode,
                 harness_mode=config.runtime.harness_mode,
                 image_channel=spec.image_channel,
                 track=cell.task.track,

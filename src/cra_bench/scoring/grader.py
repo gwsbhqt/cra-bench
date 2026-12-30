@@ -120,20 +120,25 @@ _BROWSER_TOOL_KEYWORDS: tuple[str, ...] = (
     "ardia_repl",
 )
 
-# Browser CLI invocations executed inside bash/shell
+# Browser CLI invocations executed inside bash/shell (including multi-line scripts,
+# env-var prefixes, full binary paths, uvx wrappers, and browser-use stdin/subcommand modes)
 _BROWSER_CLI_CMD_RE = re.compile(
-    r"(?:^|[;&|]\s*|\$\(\s*)"
-    r"(?:(?:env\s+(?:[A-Za-z_][A-Za-z0-9_]*=\S+\s+)*)?)?"
+    r"(?:^|[;&|\n]\s*|\$\(\s*)"
+    r"(?:env\s+)?"
+    r"(?:[A-Za-z_][A-Za-z0-9_]*=(?:'[^']*'|\"[^\"]*\"|\S+)\s+)*"
+    r"(?:uvx\s+(?:--from\s+\S+\s+)?)?"
+    r"(?:[A-Za-z0-9_./-]+/)?"
     r"(?:"
-    r"(?:cra|ardia|ego-browser|egolite|agent-browser|agent_browser|browser-use|browser_use)\b"
+    r"(?:cra|ardia|ego-browser|agent-browser|browser-use)\b"
     r"|bmcp\s+call\b"
     r")",
-    re.IGNORECASE,
+    re.IGNORECASE | re.MULTILINE,
 )
 
-# Pure inspection subcommands that only show CLI help/version without touching a browser
+# Pure inspection/diagnostic subcommands that do not touch a live browser session
 _BROWSER_CLI_NON_INTERACTION_RE = re.compile(
-    r"\b(?:cra|ardia|ego-browser|egolite|agent-browser|browser-use)\s+(?:--help|-h|--version|-v|help|version|skill)\b",
+    r"\b(?:cra|ardia|ego-browser|agent-browser|browser-use)\s+"
+    r"(?:--help|-h|--version|-v|help|version|skill|--doctor|doctor|auth\s+status|login|logout|feedback)\b",
     re.IGNORECASE,
 )
 

@@ -15,6 +15,7 @@ GradingMode = Literal["deterministic", "hybrid", "judge_primary"]
 SeedPolicy = Literal["fixed", "commit_hash", "per_run_random"]
 ContenderTier = Literal["os_core_5", "local_ext_2"]
 SeatType = Literal["main", "ablation"]
+ExecutionMode = Literal["std", "repl"]
 EngineFamily = Literal["cra", "chromium", "other"]
 HarnessMode = Literal["native-parity", "strict-bash"]
 ContenderProtocol = Literal["mcp", "cli"]
@@ -73,6 +74,7 @@ class ContenderSpec(BaseModel):
     display_name: str
     contender_tier: ContenderTier
     seat_type: SeatType
+    execution_mode: ExecutionMode
     mode: ContenderProtocol
     image_channel: ImageChannel
     engine_family: EngineFamily = "chromium"
@@ -149,6 +151,7 @@ class RunRecord(BaseModel):
     contender: str
     contender_tier: ContenderTier
     seat_type: SeatType
+    execution_mode: str = ""
     harness_mode: HarnessMode
     image_channel: ImageChannel = "mcp_inline"
     track: Track

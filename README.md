@@ -17,11 +17,15 @@ Neutral, reproducible, isolated multi-browser agent benchmark and evaluation har
   - Strict pinned static Chromium in `.tools/chromium/` (installed via `--with-chromium` / `--with-all-tools` or overridden via `CRA_BENCH_CHROMIUM_BIN`); refuses silent fallback to system Chrome unless `CRA_BENCH_ALLOW_SYSTEM_CHROME=1`.
   - Cross-process `PortLease` locking, short `/tmp/cb/...` Unix socket paths, and verified process-group cleanup.
   - Configurable concurrency (`--max-workers N|auto`, repeatable `--family-cap`, `--no-family-cap`, `--no-backpressure`) with atomic per-run flush to `runs_verified.jsonl` and `--resume` recovery.
+- **Canonical 10-contender `_std` vs `_repl` roster (7 main + 3 Cra ablation)**:
+  - **Main seats (7)**: `cra_mcp_std` (`std`, default baseline), `playwright_mcp_std` (`std`), `chrome_devtools_mcp_std` (`std`), `browser_use_mcp_repl` (`repl`), `agent_browser_std` (`std`), `ardia_repl` (`repl`), and `egolite_repl` (`repl`).
+  - **Ablation seats (3)**: `cra_mcp_repl` (`repl`), `cra_cli_std` (`std`), and `cra_cli_repl` (`repl`).
+  - Upstream `browser-use 1.0.12` removed all 0.x single-step subcommands (`open`, `state`, `click`, `input`, etc.) and is natively a persistent Python REPL; accordingly, `browser-use` occupies a single `browser_use_mcp_repl` seat using verified `--cli-mcp` (`browser_exec` + `BH_*` / `BU_CDP_WS` / stripped LLM keys) with no fabricated `browser_use_std` shim.
 - **Fair anti-gaming metrics & dual-track filtering**:
   - Cold end-to-end wall-time billing (`browser_boot_s + agent_wall_s`).
   - Frozen per-task `token_budget` failure cap (no peer-dependent `P90`), preserving independence across contenders.
   - `usage_missing` guard flags/excludes completed runs with missing zero token usage instead of crediting free cost.
-  - Track 1 (`general_web`) and Track 2 (`devtools_debug`) primary leaderboards filter strictly by `seat_type == "main"`; ablation variants stay in a separate table.
+  - Track 1 (`general_web`) and Track 2 (`devtools_debug`) primary leaderboards display an explicit `Mode (std / repl)` column and filter strictly by `seat_type == "main"`; ablation variants stay in a separate table.
 - **Fail-closed dual-track grading & unified offline regrade**:
   - Single pure grader (`grade_task()` in `src/cra_bench/scoring/grader.py`) shared identically by online execution and offline `regrade` across all 88 Phase 1 core local tasks.
   - Hybrid-Dev fixtures (`suites/l2c_hybrid/fixtures.py`) contain zero spoiler comments or giveaway `README.md` titles and require genuine browser interaction evidence.
@@ -54,7 +58,7 @@ Neutral, reproducible, isolated multi-browser agent benchmark and evaluation har
 
 # 6. Run smoke, boss, or Phase 1 core release profile (88 local tasks)
 #    (--max-workers N|auto, repeatable --family-cap, --no-family-cap, --no-backpressure, --resume)
-.venv/bin/cra-bench run --profile smoke --contenders cra_mcp,playwright_mcp,chrome_devtools_mcp,browser_use,agent_browser,ardia,egolite --max-workers auto
+.venv/bin/cra-bench run --profile smoke --contenders cra_mcp_std,playwright_mcp_std,chrome_devtools_mcp_std,browser_use_mcp_repl,agent_browser_std,ardia_repl,egolite_repl --max-workers auto
 .venv/bin/cra-bench run --profile release --batch-id core_v1 --max-workers auto
 .venv/bin/cra-bench run --profile release --batch-id core_v1 --resume
 # Opt in to Phase 2 experimental external suites (92 tasks) explicitly:
