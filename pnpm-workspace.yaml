@@ -1,0 +1,5 @@
+allowBuilds:
+  '@google/genai': false
+  agent-browser: false
+  koffi: false
+  protobufjs: false

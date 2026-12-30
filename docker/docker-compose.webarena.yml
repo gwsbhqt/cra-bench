@@ -1,0 +1,74 @@
+name: cra-bench-webarena
+
+# Standard 3-site Wave B Docker Compose for Cra Browser Bench.
+# Uses the audited open-source WebArena-Verified container images (Shopping,
+# Shopping Admin, Reddit) with built-in env-ctrl (:8877) health & reset APIs.
+#
+# Memory hygiene defaults target ~6-8 GB combined RAM on 32 GB+ workstations
+# (including Apple Silicon via Rosetta / linux/amd64 emulation).
+
+services:
+  shopping:
+    image: ${WA_SHOPPING_IMAGE:-am1n3e/webarena-verified-shopping:latest}
+    container_name: cra-bench-webarena-shopping
+    platform: ${WA_DOCKER_PLATFORM:-linux/amd64}
+    ports:
+      - "${WA_BIND_HOST:-127.0.0.1}:${WA_SHOPPING_PORT:-7770}:80"
+      - "${WA_BIND_HOST:-127.0.0.1}:${WA_SHOPPING_ENV_CTRL_PORT:-7771}:8877"
+    environment:
+      WA_ENV_CTRL_ENABLE: "true"
+      WA_ENV_CTRL_PORT: "8877"
+      WA_ENV_CTRL_EXTERNAL_SITE_URL: "http://127.0.0.1:${WA_SHOPPING_PORT:-7770}"
+      NGINX_WORKER_PROCESSES: "${WA_NGINX_WORKERS:-2}"
+      ES_JAVA_OPTS: "${WA_ES_JAVA_OPTS:--Xms512m -Xmx512m}"
+      MYSQL_INNODB_BUFFER_POOL_SIZE: "${WA_MYSQL_BUFFER_POOL:-256M}"
+      MYSQL_MAX_CONNECTIONS: "${WA_MYSQL_MAX_CONN:-20}"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8877/status | grep -q '\"success\": true' || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+    restart: unless-stopped
+
+  shopping_admin:
+    image: ${WA_SHOPPING_ADMIN_IMAGE:-am1n3e/webarena-verified-shopping_admin:latest}
+    container_name: cra-bench-webarena-shopping_admin
+    platform: ${WA_DOCKER_PLATFORM:-linux/amd64}
+    ports:
+      - "${WA_BIND_HOST:-127.0.0.1}:${WA_SHOPPING_ADMIN_PORT:-7780}:80"
+      - "${WA_BIND_HOST:-127.0.0.1}:${WA_SHOPPING_ADMIN_ENV_CTRL_PORT:-7781}:8877"
+    environment:
+      WA_ENV_CTRL_ENABLE: "true"
+      WA_ENV_CTRL_PORT: "8877"
+      WA_ENV_CTRL_EXTERNAL_SITE_URL: "http://127.0.0.1:${WA_SHOPPING_ADMIN_PORT:-7780}"
+      NGINX_WORKER_PROCESSES: "${WA_NGINX_WORKERS:-2}"
+      ES_JAVA_OPTS: "${WA_ES_JAVA_OPTS:--Xms512m -Xmx512m}"
+      MYSQL_INNODB_BUFFER_POOL_SIZE: "${WA_MYSQL_BUFFER_POOL:-256M}"
+      MYSQL_MAX_CONNECTIONS: "${WA_MYSQL_MAX_CONN:-20}"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8877/status | grep -q '\"success\": true' || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+    restart: unless-stopped
+
+  reddit:
+    image: ${WA_REDDIT_IMAGE:-am1n3e/webarena-verified-reddit:latest}
+    container_name: cra-bench-webarena-reddit
+    platform: ${WA_DOCKER_PLATFORM:-linux/amd64}
+    ports:
+      - "${WA_BIND_HOST:-127.0.0.1}:${WA_REDDIT_PORT:-9999}:80"
+      - "${WA_BIND_HOST:-127.0.0.1}:${WA_REDDIT_ENV_CTRL_PORT:-9998}:8877"
+    environment:
+      WA_ENV_CTRL_ENABLE: "true"
+      WA_ENV_CTRL_PORT: "8877"
+      WA_ENV_CTRL_EXTERNAL_SITE_URL: "http://127.0.0.1:${WA_REDDIT_PORT:-9999}"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8877/status | grep -q '\"success\": true' || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 45s
+    restart: unless-stopped

@@ -1,0 +1,41 @@
+{
+  "profile": "smoke",
+  "description": "26 curated zero-external-dep local tasks covering both Track 1 (19) and Track 2 (7) plus high-frequency UI/debug pain points.",
+  "l0_enabled": true,
+  "l0_item_count": 40,
+  "zero_external_deps": true,
+  "experimental": false,
+  "task_count": 26,
+  "track_counts": {
+    "general_web": 19,
+    "devtools_debug": 7
+  },
+  "task_ids": [
+    "ardia_01_booking_wizard",
+    "ardia_02_shadow_vault",
+    "ardia_03_multitab_compare",
+    "ardia_05_stale_table",
+    "uihell_01_virtual_grid",
+    "uihell_03_shadow_3layer",
+    "uihell_04_cross_origin_iframe",
+    "uihell_05_kanban_dnd",
+    "uihell_08_503_sse_race",
+    "uihell_10_cmdk_clipboard_pdf",
+    "xinglan_01_approval_chain",
+    "xinglan_03_multifilter_table",
+    "xinglan_05_cascade_form",
+    "xinglan_06_crosstab_quote",
+    "xinglan_07_long_rollback",
+    "vault_01_login_mfa",
+    "vault_02_session_expiry_relogin",
+    "vault_05_upload_csv",
+    "vault_07_download_csv_hash",
+    "devlab_01_console_stack",
+    "devlab_03_network_500",
+    "devlab_05_css_zindex_cover",
+    "devlab_09_header_canary",
+    "l2c_01_off_by_one_pagination",
+    "l2c_03_css_stacking_trap",
+    "l2c_05_async_search_race"
+  ]
+}

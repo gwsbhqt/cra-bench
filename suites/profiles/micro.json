@@ -1,0 +1,10 @@
+{
+  "profile": "micro",
+  "description": "L0 no-LLM protocol and primitive micro-benchmarks only (40 items, <= 45s).",
+  "l0_enabled": true,
+  "l0_item_count": 40,
+  "zero_external_deps": true,
+  "experimental": false,
+  "task_count": 0,
+  "task_ids": []
+}

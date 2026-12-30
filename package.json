@@ -1,0 +1,13 @@
+{
+  "name": "cra-bench-runtime",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Pinned local runtime dependencies for cra-bench (pi-coding-agent and MCP browser servers).",
+  "dependencies": {
+    "@mariozechner/pi-coding-agent": "0.73.0",
+    "@playwright/mcp": "^0.0.88",
+    "agent-browser": "^0.45.1",
+    "chrome-devtools-mcp": "^1.17.0"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "profile": "boss",
+  "description": "20 zero-external-dep Boss-tier long-chain compound tasks (14 Track 1 general_web + 6 Track 2 devtools_debug; 14 dev + 6 public_seeded held-out).",
+  "l0_enabled": false,
+  "l0_item_count": 0,
+  "zero_external_deps": true,
+  "experimental": false,
+  "task_count": 20,
+  "track_counts": {
+    "general_web": 14,
+    "devtools_debug": 6
+  },
+  "split_counts": {
+    "dev": 14,
+    "public_seeded": 6
+  },
+  "task_ids": [
+    "boss_01_cross_app_reconcile",
+    "boss_02_quote_pdf_approval_chain",
+    "boss_03_conflict_409_version_sync",
+    "boss_04_multi_role_upload_settlement",
+    "boss_b01_cross_app_reconcile_blind",
+    "boss_b02_conflict_upload_blind",
+    "boss_05_vgrid_multi_agg_popup",
+    "boss_06_shadow3_xiframe_503_pay",
+    "boss_07_kanban_dep_richtext_cmdk",
+    "boss_08_multi_account_pdf_archive",
+    "boss_09_volatile_table_edit_undo",
+    "boss_10_wizard_step4_backtrack",
+    "boss_b03_vgrid_shadow_popup_blind",
+    "boss_b04_wizard_role_archive_blind",
+    "boss_11_quad_fault_incident",
+    "boss_12_race_viewport_css_cascade",
+    "boss_13_canary_mock_empty_cascade",
+    "boss_14_multifile_source_live_debug",
+    "boss_b05_quad_fault_blind",
+    "boss_b06_race_source_viewport_blind"
+  ]
+}

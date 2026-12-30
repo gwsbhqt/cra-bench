@@ -1,0 +1,1405 @@
+{
+  "schema_version": "v1.2",
+  "suite": "l2_live",
+  "total_tasks": 32,
+  "tasks": [
+    {
+      "task_id": "l2a_live_01_python_downloads",
+      "suite": "l2a_live_web",
+      "wave": "wave_a",
+      "track": "general_web",
+      "split": "dev",
+      "grading_mode": "hybrid",
+      "allowed_capabilities": {
+        "allow_network_mock": false,
+        "allow_header_override": false,
+        "allow_source_inspect": false,
+        "allow_local_fs_write": false
+      },
+      "timeout_s": 210,
+      "token_budget": 140000,
+      "seed_policy": "fixed",
+      "target_app": "live_web",
+      "start_path": "https://www.python.org/downloads/",
+      "prompt": "Visit the official Python Downloads page (https://www.python.org/downloads/). Identify the exact latest Python 3 release version offered on the primary download button and report that version number.",
+      "check_spec": {
+        "type": "l2_gt_snapshot",
+        "url": "https://www.python.org/downloads/",
+        "extractor_id": "python_downloads_latest",
+        "extractor_params": {},
+        "required_anchors": [
+          "Download Python",
+          "Python"
+        ],
+        "cluster_window_s": 1200
+      },
+      "gt_cache_ttl_s": 1200,
+      "tags": [
+        "live_web",
+        "l2_cluster_15m",
+        "python_downloads"
+      ],
+      "volatility": "dynamic"
+    },
+    {
+      "task_id": "l2a_live_02_github_rust",
+      "suite": "l2a_live_web",
+      "wave": "wave_a",
+      "track": "general_web",
+      "split": "dev",
+      "grading_mode": "hybrid",
+      "allowed_capabilities": {
+        "allow_network_mock": false,
+        "allow_header_override": false,
+        "allow_source_inspect": false,
+        "allow_local_fs_write": false
+      },
+      "timeout_s": 210,
+      "token_budget": 140000,
+      "seed_policy": "fixed",
+      "target_app": "live_web",
+      "start_path": "https://github.com/rust-lang/rust/releases",
+      "prompt": "Open the official Rust GitHub Releases page (https://github.com/rust-lang/rust/releases). Extract the latest release version number shown at the top and summarize one headline change from its release notes.",
+      "check_spec": {
+        "type": "l2_gt_snapshot",
+        "url": "https://github.com/rust-lang/rust/releases",
+        "extractor_id": "github_latest_release",
+        "extractor_params": {
+          "repo": "rust-lang/rust"
+        },
+        "required_anchors": [
+          "Rust",
+          "releases"
+        ],
+        "cluster_window_s": 1200
+      },
+      "gt_cache_ttl_s": 1200,
+      "tags": [
+        "live_web",
+        "l2_cluster_15m",
+        "github_releases"
+      ],
+      "volatility": "dynamic"
+    },
+    {
+      "task_id": "l2a_live_03_github_typescript",
+      "suite": "l2a_live_web",
+      "wave": "wave_a",
+      "track": "general_web",
+      "split": "dev",
+      "grading_mode": "hybrid",
+      "allowed_capabilities": {
+        "allow_network_mock": false,
+        "allow_header_override": false,
+        "allow_source_inspect": false,
+        "allow_local_fs_write": false
+      },
+      "timeout_s": 210,
+      "token_budget": 140000,
+      "seed_policy": "fixed",
+      "target_app": "live_web",
+      "start_path": "https://github.com/microsoft/TypeScript/releases",
+      "prompt": "Inspect the official TypeScript GitHub Releases page (https://github.com/microsoft/TypeScript/releases) and report the newest release tag shown at the top.",
+      "check_spec": {
+        "type": "l2_gt_snapshot",
+        "url": "https://github.com/microsoft/TypeScript/releases",
+        "extractor_id": "github_latest_release",
+        "extractor_params": {
+          "repo": "microsoft/TypeScript"
+        },
+        "required_anchors": [
+          "TypeScript",
+          "releases"
+        ],
+        "cluster_window_s": 1200
+      },
+      "gt_cache_ttl_s": 1200,
+      "tags": [
+        "live_web",
+        "l2_cluster_15m",
+        "github_releases"
+      ],
+      "volatility": "dynamic"
+    },
+    {
+      "task_id": "l2a_live_04_arxiv_cs_ai",
+      "suite": "l2a_live_web",
+      "wave": "wave_a",
+      "track": "general_web",
+      "split": "dev",
+      "grading_mode": "hybrid",
+      "allowed_capabilities": {
+        "allow_network_mock": false,
+        "allow_header_override": false,
+        "allow_source_inspect": false,
+        "allow_local_fs_write": false
+      },
+      "timeout_s": 210,
+      "token_budget": 140000,
+      "seed_policy": "fixed",
+      "target_app": "live_web",
+      "start_path": "https://arxiv.org/list/cs.AI/recent",
+      "prompt": "Open the arXiv recent Artificial Intelligence listing (https://arxiv.org/list/cs.AI/recent). Extract the exact arXiv ID (e.g. arXiv:25xx.xxxxx) and title of the very first (#1) submission on the page.",
+      "check_spec": {
+        "type": "l2_gt_snapshot",
+        "url": "https://arxiv.org/list/cs.AI/recent",
+        "extractor_id": "arxiv_recent_top",
+        "extractor_params": {
+          "category": "cs.AI"
+        },
+        "required_anchors": [
+          "Artificial Intelligence",
+          "arXiv:"
+        ],
+        "cluster_window_s": 1200
+      },
+      "gt_cache_ttl_s": 1200,
+      "tags": [
+        "live_web",
+        "l2_cluster_15m",
+        "arxiv"
+      ],
+      "volatility": "dynamic"
+    },
+    {
+      "task_id": "l2a_live_05_arxiv_cs_cl",
+      "suite": "l2a_live_web",
+      "wave": "wave_a",
+      "track": "general_web",
+      "split": "dev",
+      "grading_mode": "hybrid",
+      "allowed_capabilities": {
+        "allow_network_mock": false,
+        "allow_header_override": false,
+        "allow_source_inspect": false,
+        "allow_local_fs_write": false
+      },
+      "timeout_s": 210,
+      "token_budget": 140000,
+      "seed_policy": "fixed",
+      "target_app": "live_web",
+      "start_path": "https://arxiv.org/list/cs.CL/recent",
+      "prompt": "Open the arXiv recent Computation and Language listing (https://arxiv.org/list/cs.CL/recent). Extract the exact arXiv ID and full title of the very first (#1) listed paper.",
+      "check_spec": {
+        "type": "l2_gt_snapshot",
+        "url": "https://arxiv.org/list/cs.CL/recent",
+        "extractor_id": "arxiv_recent_top",
+        "extractor_params": {
+          "category": "cs.CL"
+        },
+        "required_anchors": [
+          "Computation and Language",
+          "arXiv:"
+        ],
+        "cluster_window_s": 1200
+      },
+      "gt_cache_ttl_s": 1200,
+      "tags": [
+        "live_web",
+        "l2_cluster_15m",
+        "arxiv"
+      ],
+      "volatility": "dynamic"
+    },
+    {
+      "task_id": "l2a_live_06_pydantic_docs",
+      "suite": "l2a_live_web",
+      "wave": "wave_a",
+      "track": "general_web",
+      "split": "dev",
+      "grading_mode": "hybrid",
+      "allowed_capabilities": {
+        "allow_network_mock": false,
+        "allow_header_override": false,
+        "allow_source_inspect": false,
+        "allow_local_fs_write": false
+      },
+      "timeout_s": 210,
+      "token_budget": 140000,
+      "seed_policy": "fixed",
+      "target_app": "live_web",
+      "start_path": "https://docs.pydantic.dev/latest/",
+      "prompt": "Visit the official Pydantic documentation (https://docs.pydantic.dev/latest/). Identify the base model class (`BaseModel`), the exception raised on invalid input (`ValidationError`), and the underlying core language powering Pydantic v2.",
+      "check_spec": {
+        "type": "l2_gt_snapshot",
+        "url": "https://docs.pydantic.dev/latest/",
+        "extractor_id": "html_anchors",
+        "extractor_params": {
+          "expected_tokens": [
+            "BaseModel",
+            "ValidationError",
+            "Rust"
+          ]
+        },
+        "required_anchors": [
+          "Pydantic",
+          "BaseModel",
+          "ValidationError"
+        ],
+        "cluster_window_s": 21600
+      },
+      "gt_cache_ttl_s": 21600,
+      "tags": [
+        "live_web",
+        "l2_cluster_15m",
+        "pydantic_docs"
+      ],
+      "volatility": "static"
+    },
+    {
+      "task_id": "l2a_live_07_github_httpx",
+      "suite": "l2a_live_web",
+      "wave": "wave_a",
+      "track": "general_web",
+      "split": "dev",
+      "grading_mode": "hybrid",
+      "allowed_capabilities": {
+        "allow_network_mock": false,
+        "allow_header_override": false,
+        "allow_source_inspect": false,
+        "allow_local_fs_write": false
+      },
+      "timeout_s": 210,
+      "token_budget": 140000,
+      "seed_policy": "fixed",
+      "target_app": "live_web",
+      "start_path": "https://github.com/encode/httpx/releases",
+      "prompt": "Visit the official httpx GitHub Releases page (https://github.com/encode/httpx/releases). Report its exact latest release tag shown at the top.",
+      "check_spec": {
+        "type": "l2_gt_snapshot",
+        "url": "https://github.com/encode/httpx/releases",
+        "extractor_id": "github_latest_release",
+        "extractor_params": {
+          "repo": "encode/httpx"
+        },
+        "required_anchors": [
+          "httpx",
+          "releases"
+        ],
+        "cluster_window_s": 1200
+      },
+      "gt_cache_ttl_s": 1200,
+      "tags": [
+        "live_web",
+        "l2_cluster_15m",
+        "github_releases"
+      ],
+      "volatility": "dynamic"
+    },
+    {
+      "task_id": "l2a_live_08_pytest_docs",
+      "suite": "l2a_live_web",
+      "wave": "wave_a",
+      "track": "general_web",
+      "split": "dev",
+      "grading_mode": "hybrid",
+      "allowed_capabilities": {
+        "allow_network_mock": false,
+        "allow_header_override": false,
+        "allow_source_inspect": false,
+        "allow_local_fs_write": false
+      },
+      "timeout_s": 210,
+      "token_budget": 140000,
+      "seed_policy": "fixed",
+      "target_app": "live_web",
+      "start_path": "https://docs.pytest.org/en/stable/",
+      "prompt": "Visit the official pytest documentation home page (https://docs.pytest.org/en/stable/). Report the standard Python statement pytest uses for expectations (`assert`) and the mechanism it provides for reusable test setup (`fixture`).",
+      "check_spec": {
+        "type": "l2_gt_snapshot",
+        "url": "https://docs.pytest.org/en/stable/",
+        "extractor_id": "html_anchors",
+        "extractor_params": {
+          "expected_tokens": [
+            "pytest",
+            "assert",
+            "fixture"
+          ]
+        },
+        "required_anchors": [
+          "pytest",
+          "assert",
+          "fixture"
+        ],
+        "cluster_window_s": 21600
+      },
+      "gt_cache_ttl_s": 21600,
+      "tags": [
+        "live_web",
+        "l2_cluster_15m",
+        "pytest_docs"
+      ],
+      "volatility": "static"
+    },
+    {
+      "task_id": "l2a_live_09_nodejs_lts",
+      "suite": "l2a_live_web",
+      "wave": "wave_a",
+      "track": "general_web",
+      "split": "dev",
+      "grading_mode": "hybrid",
+      "allowed_capabilities": {
+        "allow_network_mock": false,
+        "allow_header_override": false,
+        "allow_source_inspect": false,
+        "allow_local_fs_write": false
+      },
+      "timeout_s": 210,
+      "token_budget": 140000,
+      "seed_policy": "fixed",
+      "target_app": "live_web",
+      "start_path": "https://nodejs.org/en/about/previous-releases",
+      "prompt": "Inspect the official Node.js Previous Releases page (https://nodejs.org/en/about/previous-releases). Identify the newest Active LTS major line and report its exact version number and LTS codename.",
+      "check_spec": {
+        "type": "l2_gt_snapshot",
+        "url": "https://nodejs.org/en/about/previous-releases",
+        "extractor_id": "nodejs_lts",
+        "extractor_params": {},
+        "required_anchors": [
+          "Node.js",
+          "LTS"
+        ],
+        "cluster_window_s": 1200
+      },
+      "gt_cache_ttl_s": 1200,
+      "tags": [
+        "live_web",
+        "l2_cluster_15m",
+        "nodejs"
+      ],
+      "volatility": "dynamic"
+    },
+    {
+      "task_id": "l2a_live_10_rust_releases",
+      "suite": "l2a_live_web",
+      "wave": "wave_a",
+      "track": "general_web",
+      "split": "dev",
+      "grading_mode": "hybrid",
+      "allowed_capabilities": {
+        "allow_network_mock": false,
+        "allow_header_override": false,
+        "allow_source_inspect": false,
+        "allow_local_fs_write": false
+      },
+      "timeout_s": 210,
+      "token_budget": 140000,
+      "seed_policy": "fixed",
+      "target_app": "live_web",
+      "start_path": "https://releases.rs/",
+      "prompt": "Open https://releases.rs/ and extract the latest stable Rust version number and its release date from the top release entry.",
+      "check_spec": {
+        "type": "l2_gt_snapshot",
+        "url": "https://releases.rs/",
+        "extractor_id": "rust_latest_release",
+        "extractor_params": {},
+        "required_anchors": [
+          "Rust",
+          "1."
+        ],
+        "cluster_window_s": 1200
+      },
+      "gt_cache_ttl_s": 1200,
+      "tags": [
+        "live_web",
+        "l2_cluster_15m",
+        "rust_releases"
+      ],
+      "volatility": "dynamic"
+    },
+    {
+      "task_id": "l2a_live_11_go_releases",
+      "suite": "l2a_live_web",
+      "wave": "wave_a",
+      "track": "general_web",
+      "split": "dev",
+      "grading_mode": "hybrid",
+      "allowed_capabilities": {
+        "allow_network_mock": false,
+        "allow_header_override": false,
+        "allow_source_inspect": false,
+        "allow_local_fs_write": false
+      },
+      "timeout_s": 210,
+      "token_budget": 140000,
+      "seed_policy": "fixed",
+      "target_app": "live_web",
+      "start_path": "https://go.dev/doc/devel/release",
+      "prompt": "Visit the official Go Release History page (https://go.dev/doc/devel/release). Identify the newest Go minor or patch release version (e.g. go1.xx.y) and its release date.",
+      "check_spec": {
+        "type": "l2_gt_snapshot",
+        "url": "https://go.dev/doc/devel/release",
+        "extractor_id": "go_latest_release",
+        "extractor_params": {},
+        "required_anchors": [
+          "Release History",
+          "go1."
+        ],
+        "cluster_window_s": 1200
+      },
+      "gt_cache_ttl_s": 1200,
+      "tags": [
+        "live_web",
+        "l2_cluster_15m",
+        "go_releases"
+      ],
+      "volatility": "dynamic"
+    },
+    {
+      "task_id": "l2a_live_12_python_peps",
+      "suite": "l2a_live_web",
+      "wave": "wave_a",
+      "track": "general_web",
+      "split": "dev",
+      "grading_mode": "hybrid",
+      "allowed_capabilities": {
+        "allow_network_mock": false,
+        "allow_header_override": false,
+        "allow_source_inspect": false,
+        "allow_local_fs_write": false
+      },
+      "timeout_s": 210,
+      "token_budget": 140000,
+      "seed_policy": "fixed",
+      "target_app": "live_web",
+      "start_path": "https://peps.python.org/",
+      "prompt": "Search the official Python Enhancement Proposals index (https://peps.python.org/) for PEP 695. Report its exact title, current status, and target Python version.",
+      "check_spec": {
+        "type": "l2_gt_snapshot",
+        "url": "https://peps.python.org/",
+        "extractor_id": "html_anchors",
+        "extractor_params": {
+          "expected_tokens": [
+            "695",
+            "Type Parameter Syntax",
+            "3.12"
+          ]
+        },
+        "required_anchors": [
+          "PEP",
+          "695",
+          "Type Parameter Syntax"
+        ],
+        "cluster_window_s": 21600
+      },
+      "gt_cache_ttl_s": 21600,
+      "tags": [
+        "live_web",
+        "l2_cluster_15m",
+        "python_peps"
+      ],
+      "volatility": "static"
+    },
+    {
+      "task_id": "l2a_live_13_python_asyncio",
+      "suite": "l2a_live_web",
+      "wave": "wave_a",
+      "track": "general_web",
+      "split": "dev",
+      "grading_mode": "hybrid",
+      "allowed_capabilities": {
+        "allow_network_mock": false,
+        "allow_header_override": false,
+        "allow_source_inspect": false,
+        "allow_local_fs_write": false
+      },
+      "timeout_s": 210,
+      "token_budget": 140000,
+      "seed_policy": "fixed",
+      "target_app": "live_web",
+      "start_path": "https://docs.python.org/3/library/asyncio-task.html",
+      "prompt": "Navigate to the official Python 3 Coroutines and Tasks docs (https://docs.python.org/3/library/asyncio-task.html). Locate `asyncio.TaskGroup`, report the Python version in which it was added, and name its method used to spawn child tasks.",
+      "check_spec": {
+        "type": "l2_gt_snapshot",
+        "url": "https://docs.python.org/3/library/asyncio-task.html",
+        "extractor_id": "html_anchors",
+        "extractor_params": {
+          "expected_tokens": [
+            "TaskGroup",
+            "3.11",
+            "create_task"
+          ]
+        },
+        "required_anchors": [
+          "TaskGroup",
+          "create_task",
+          "3.11"
+        ],
+        "cluster_window_s": 21600
+      },
+      "gt_cache_ttl_s": 21600,
+      "tags": [
+        "live_web",
+        "l2_cluster_15m",
+        "python_docs"
+      ],
+      "volatility": "static"
+    },
+    {
+      "task_id": "l2a_live_14_mdn_fetch",
+      "suite": "l2a_live_web",
+      "wave": "wave_a",
+      "track": "general_web",
+      "split": "dev",
+      "grading_mode": "hybrid",
+      "allowed_capabilities": {
+        "allow_network_mock": false,
+        "allow_header_override": false,
+        "allow_source_inspect": false,
+        "allow_local_fs_write": false
+      },
+      "timeout_s": 210,
+      "token_budget": 140000,
+      "seed_policy": "fixed",
+      "target_app": "live_web",
+      "start_path": "https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API",
+      "prompt": "Open the MDN Fetch API documentation (https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API). List the primary interfaces (`Headers`, `Request`, `Response`) and state what global method initiates a fetch request.",
+      "check_spec": {
+        "type": "l2_gt_snapshot",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API",
+        "extractor_id": "html_anchors",
+        "extractor_params": {
+          "expected_tokens": [
+            "Headers",
+            "Request",
+            "Response",
+            "fetch"
+          ]
+        },
+        "required_anchors": [
+          "Fetch API",
+          "Headers",
+          "Request",
+          "Response"
+        ],
+        "cluster_window_s": 21600
+      },
+      "gt_cache_ttl_s": 21600,
+      "tags": [
+        "live_web",
+        "l2_cluster_15m",
+        "mdn"
+      ],
+      "volatility": "static"
+    },
+    {
+      "task_id": "l2a_live_b01_mdn_websockets",
+      "suite": "l2a_live_web",
+      "wave": "wave_a",
+      "track": "general_web",
+      "split": "blind",
+      "grading_mode": "hybrid",
+      "allowed_capabilities": {
+        "allow_network_mock": false,
+        "allow_header_override": false,
+        "allow_source_inspect": false,
+        "allow_local_fs_write": false
+      },
+      "timeout_s": 210,
+      "token_budget": 140000,
+      "seed_policy": "fixed",
+      "target_app": "live_web",
+      "start_path": "https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API",
+      "prompt": "Open the MDN WebSockets API documentation (https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API). List the core interfaces (`WebSocket`, `CloseEvent`, `MessageEvent`) defined on that page.",
+      "check_spec": {
+        "type": "l2_gt_snapshot",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API",
+        "extractor_id": "html_anchors",
+        "extractor_params": {
+          "expected_tokens": [
+            "WebSocket",
+            "CloseEvent",
+            "MessageEvent"
+          ]
+        },
+        "required_anchors": [
+          "WebSocket API",
+          "WebSocket",
+          "CloseEvent",
+          "MessageEvent"
+        ],
+        "cluster_window_s": 21600
+      },
+      "gt_cache_ttl_s": 21600,
+      "tags": [
+        "live_web",
+        "l2_cluster_15m",
+        "mdn",
+        "blind"
+      ],
+      "volatility": "static"
+    },
+    {
+      "task_id": "l2a_live_b02_ietf_rfc9110",
+      "suite": "l2a_live_web",
+      "wave": "wave_a",
+      "track": "general_web",
+      "split": "blind",
+      "grading_mode": "hybrid",
+      "allowed_capabilities": {
+        "allow_network_mock": false,
+        "allow_header_override": false,
+        "allow_source_inspect": false,
+        "allow_local_fs_write": false
+      },
+      "timeout_s": 210,
+      "token_budget": 140000,
+      "seed_policy": "fixed",
+      "target_app": "live_web",
+      "start_path": "https://www.rfc-editor.org/rfc/rfc9110.html",
+      "prompt": "Inspect RFC 9110 (https://www.rfc-editor.org/rfc/rfc9110.html). Report its official title, publication month/year, and the exact reason phrase for HTTP status code 422.",
+      "check_spec": {
+        "type": "l2_gt_snapshot",
+        "url": "https://www.rfc-editor.org/rfc/rfc9110.html",
+        "extractor_id": "html_anchors",
+        "extractor_params": {
+          "expected_tokens": [
+            "HTTP Semantics",
+            "June 2022",
+            "Unprocessable Content"
+          ]
+        },
+        "required_anchors": [
+          "HTTP Semantics",
+          "June 2022",
+          "Unprocessable Content"
+        ],
+        "cluster_window_s": 21600
+      },
+      "gt_cache_ttl_s": 21600,
+      "tags": [
+        "live_web",
+        "l2_cluster_15m",
+        "ietf_rfc",
+        "blind"
+      ],
+      "volatility": "static"
+    },
+    {
+      "task_id": "l2a_live_b03_hackernews",
+      "suite": "l2a_live_web",
+      "wave": "wave_a",
+      "track": "general_web",
+      "split": "blind",
+      "grading_mode": "hybrid",
+      "allowed_capabilities": {
+        "allow_network_mock": false,
+        "allow_header_override": false,
+        "allow_source_inspect": false,
+        "allow_local_fs_write": false
+      },
+      "timeout_s": 210,
+      "token_budget": 140000,
+      "seed_policy": "fixed",
+      "target_app": "live_web",
+      "start_path": "https://news.ycombinator.com/",
+      "prompt": "Visit Hacker News (https://news.ycombinator.com/) and report the exact title of the current #1 ranked front-page story.",
+      "check_spec": {
+        "type": "l2_gt_snapshot",
+        "url": "https://news.ycombinator.com/",
+        "extractor_id": "hackernews_top",
+        "extractor_params": {},
+        "required_anchors": [
+          "Hacker News",
+          "athing"
+        ],
+        "cluster_window_s": 1200
+      },
+      "gt_cache_ttl_s": 1200,
+      "tags": [
+        "live_web",
+        "l2_cluster_15m",
+        "hackernews",
+        "blind"
+      ],
+      "volatility": "dynamic"
+    },
+    {
+      "task_id": "l2a_live_b04_fastapi_docs",
+      "suite": "l2a_live_web",
+      "wave": "wave_a",
+      "track": "general_web",
+      "split": "blind",
+      "grading_mode": "hybrid",
+      "allowed_capabilities": {
+        "allow_network_mock": false,
+        "allow_header_override": false,
+        "allow_source_inspect": false,
+        "allow_local_fs_write": false
+      },
+      "timeout_s": 210,
+      "token_budget": 140000,
+      "seed_policy": "fixed",
+      "target_app": "live_web",
+      "start_path": "https://fastapi.tiangolo.com/",
+      "prompt": "Visit the official FastAPI documentation home page (https://fastapi.tiangolo.com/). Identify the two foundational Python libraries it stands on (`Starlette` and `Pydantic`) and the API specification standard it generates (`OpenAPI`).",
+      "check_spec": {
+        "type": "l2_gt_snapshot",
+        "url": "https://fastapi.tiangolo.com/",
+        "extractor_id": "html_anchors",
+        "extractor_params": {
+          "expected_tokens": [
+            "Starlette",
+            "Pydantic",
+            "OpenAPI"
+          ]
+        },
+        "required_anchors": [
+          "FastAPI",
+          "Starlette",
+          "Pydantic"
+        ],
+        "cluster_window_s": 21600
+      },
+      "gt_cache_ttl_s": 21600,
+      "tags": [
+        "live_web",
+        "l2_cluster_15m",
+        "fastapi_docs",
+        "blind"
+      ],
+      "volatility": "static"
+    },
+    {
+      "task_id": "l2b_cn_01_mdn_zh_promise",
+      "suite": "l2b_live_cn",
+      "wave": "wave_a",
+      "track": "general_web",
+      "split": "dev",
+      "grading_mode": "hybrid",
+      "allowed_capabilities": {
+        "allow_network_mock": false,
+        "allow_header_override": false,
+        "allow_source_inspect": false,
+        "allow_local_fs_write": false
+      },
+      "timeout_s": 210,
+      "token_budget": 140000,
+      "seed_policy": "fixed",
+      "target_app": "live_cn",
+      "start_path": "https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/Promise",
+      "prompt": "Open the MDN Chinese Promise documentation (https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/Promise). Extract the three Promise states (`pending`, `fulfilled`, `rejected`) and summarize the difference between the concurrent static methods `Promise.all` and `Promise.allSettled`.",
+      "check_spec": {
+        "type": "l2_gt_snapshot",
+        "url": "https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/Promise",
+        "extractor_id": "html_anchors",
+        "extractor_params": {
+          "expected_tokens": [
+            "pending",
+            "fulfilled",
+            "rejected",
+            "Promise.allSettled"
+          ]
+        },
+        "required_anchors": [
+          "Promise",
+          "pending",
+          "fulfilled",
+          "rejected"
+        ],
+        "cluster_window_s": 21600
+      },
+      "gt_cache_ttl_s": 21600,
+      "tags": [
+        "D10_cn_workflow",
+        "live_cn",
+        "l2_cluster_15m",
+        "mdn_zh"
+      ],
+      "volatility": "static"
+    },
+    {
+      "task_id": "l2b_cn_02_mdn_zh_fetch",
+      "suite": "l2b_live_cn",
+      "wave": "wave_a",
+      "track": "general_web",
+      "split": "dev",
+      "grading_mode": "hybrid",
+      "allowed_capabilities": {
+        "allow_network_mock": false,
+        "allow_header_override": false,
+        "allow_source_inspect": false,
+        "allow_local_fs_write": false
+      },
+      "timeout_s": 210,
+      "token_budget": 140000,
+      "seed_policy": "fixed",
+      "target_app": "live_cn",
+      "start_path": "https://developer.mozilla.org/zh-CN/docs/Web/API/Fetch_API",
+      "prompt": "Open the MDN Chinese Fetch API page (https://developer.mozilla.org/zh-CN/docs/Web/API/Fetch_API). Extract the primary interfaces listed on the page (`Headers`, `Request`, `Response`) and state whether `fetch()` rejects its Promise on HTTP 404/500 status codes.",
+      "check_spec": {
+        "type": "l2_gt_snapshot",
+        "url": "https://developer.mozilla.org/zh-CN/docs/Web/API/Fetch_API",
+        "extractor_id": "html_anchors",
+        "extractor_params": {
+          "expected_tokens": [
+            "Headers",
+            "Request",
+            "Response"
+          ]
+        },
+        "required_anchors": [
+          "Fetch API",
+          "Headers",
+          "Request",
+          "Response"
+        ],
+        "cluster_window_s": 21600
+      },
+      "gt_cache_ttl_s": 21600,
+      "tags": [
+        "D10_cn_workflow",
+        "live_cn",
+        "l2_cluster_15m",
+        "mdn_zh"
+      ],
+      "volatility": "static"
+    },
+    {
+      "task_id": "l2b_cn_03_python_zh_index",
+      "suite": "l2b_live_cn",
+      "wave": "wave_a",
+      "track": "general_web",
+      "split": "dev",
+      "grading_mode": "hybrid",
+      "allowed_capabilities": {
+        "allow_network_mock": false,
+        "allow_header_override": false,
+        "allow_source_inspect": false,
+        "allow_local_fs_write": false
+      },
+      "timeout_s": 210,
+      "token_budget": 140000,
+      "seed_policy": "fixed",
+      "target_app": "live_cn",
+      "start_path": "https://docs.python.org/zh-cn/3/",
+      "prompt": "Visit the official Chinese Python documentation homepage (https://docs.python.org/zh-cn/3/). Extract the exact default Python version number shown in the page title (for example, 3.13.x or 3.14.x).",
+      "check_spec": {
+        "type": "l2_gt_snapshot",
+        "url": "https://docs.python.org/zh-cn/3/",
+        "extractor_id": "python_docs_version",
+        "extractor_params": {},
+        "required_anchors": [
+          "Python",
+          "文档"
+        ],
+        "cluster_window_s": 1200
+      },
+      "gt_cache_ttl_s": 1200,
+      "tags": [
+        "D10_cn_workflow",
+        "live_cn",
+        "l2_cluster_15m",
+        "python_docs_zh"
+      ],
+      "volatility": "dynamic"
+    },
+    {
+      "task_id": "l2b_cn_04_python_zh_asyncio",
+      "suite": "l2b_live_cn",
+      "wave": "wave_a",
+      "track": "general_web",
+      "split": "dev",
+      "grading_mode": "hybrid",
+      "allowed_capabilities": {
+        "allow_network_mock": false,
+        "allow_header_override": false,
+        "allow_source_inspect": false,
+        "allow_local_fs_write": false
+      },
+      "timeout_s": 210,
+      "token_budget": 140000,
+      "seed_policy": "fixed",
+      "target_app": "live_cn",
+      "start_path": "https://docs.python.org/zh-cn/3/library/asyncio.html",
+      "prompt": "Open the official Chinese Python asyncio documentation (https://docs.python.org/zh-cn/3/library/asyncio.html). From the minimal runnable coroutine example near the top, extract the entry-point function name (`asyncio.run`) and explain the role of the `await` keyword.",
+      "check_spec": {
+        "type": "l2_gt_snapshot",
+        "url": "https://docs.python.org/zh-cn/3/library/asyncio.html",
+        "extractor_id": "html_anchors",
+        "extractor_params": {
+          "expected_tokens": [
+            "asyncio.run",
+            "async",
+            "await"
+          ]
+        },
+        "required_anchors": [
+          "asyncio",
+          "asyncio.run"
+        ],
+        "cluster_window_s": 21600
+      },
+      "gt_cache_ttl_s": 21600,
+      "tags": [
+        "D10_cn_workflow",
+        "live_cn",
+        "l2_cluster_15m",
+        "python_docs_zh"
+      ],
+      "volatility": "static"
+    },
+    {
+      "task_id": "l2b_cn_05_python_zh_whatsnew",
+      "suite": "l2b_live_cn",
+      "wave": "wave_a",
+      "track": "general_web",
+      "split": "dev",
+      "grading_mode": "hybrid",
+      "allowed_capabilities": {
+        "allow_network_mock": false,
+        "allow_header_override": false,
+        "allow_source_inspect": false,
+        "allow_local_fs_write": false
+      },
+      "timeout_s": 210,
+      "token_budget": 140000,
+      "seed_policy": "fixed",
+      "target_app": "live_cn",
+      "start_path": "https://docs.python.org/zh-cn/3/whatsnew/3.13.html",
+      "prompt": "Open the official Chinese What's New in Python 3.13 page (https://docs.python.org/zh-cn/3/whatsnew/3.13.html). Identify the PEP number for experimental free-threaded mode (disabling the GIL) and the PEP number for the experimental JIT compiler.",
+      "check_spec": {
+        "type": "l2_gt_snapshot",
+        "url": "https://docs.python.org/zh-cn/3/whatsnew/3.13.html",
+        "extractor_id": "html_anchors",
+        "extractor_params": {
+          "expected_tokens": [
+            "703",
+            "744",
+            "GIL"
+          ]
+        },
+        "required_anchors": [
+          "3.13",
+          "703",
+          "744"
+        ],
+        "cluster_window_s": 21600
+      },
+      "gt_cache_ttl_s": 21600,
+      "tags": [
+        "D10_cn_workflow",
+        "live_cn",
+        "l2_cluster_15m",
+        "python_docs_zh"
+      ],
+      "volatility": "static"
+    },
+    {
+      "task_id": "l2b_cn_06_vue_zh_intro",
+      "suite": "l2b_live_cn",
+      "wave": "wave_a",
+      "track": "general_web",
+      "split": "dev",
+      "grading_mode": "hybrid",
+      "allowed_capabilities": {
+        "allow_network_mock": false,
+        "allow_header_override": false,
+        "allow_source_inspect": false,
+        "allow_local_fs_write": false
+      },
+      "timeout_s": 210,
+      "token_budget": 140000,
+      "seed_policy": "fixed",
+      "target_app": "live_cn",
+      "start_path": "https://cn.vuejs.org/guide/introduction.html",
+      "prompt": "Visit the official Chinese Vue introduction guide (https://cn.vuejs.org/guide/introduction.html). Extract the exact Chinese names of the two API styles Vue components support ('选项式' API and '组合式' API) and the file extension for Single-File Components (`.vue`).",
+      "check_spec": {
+        "type": "l2_gt_snapshot",
+        "url": "https://cn.vuejs.org/guide/introduction.html",
+        "extractor_id": "html_anchors",
+        "extractor_params": {
+          "expected_tokens": [
+            "选项式",
+            "组合式",
+            ".vue"
+          ]
+        },
+        "required_anchors": [
+          "Vue",
+          "选项式",
+          "组合式"
+        ],
+        "cluster_window_s": 21600
+      },
+      "gt_cache_ttl_s": 21600,
+      "tags": [
+        "D10_cn_workflow",
+        "live_cn",
+        "l2_cluster_15m",
+        "vue_cn"
+      ],
+      "volatility": "static"
+    },
+    {
+      "task_id": "l2b_cn_07_vue_zh_reactivity",
+      "suite": "l2b_live_cn",
+      "wave": "wave_a",
+      "track": "general_web",
+      "split": "dev",
+      "grading_mode": "hybrid",
+      "allowed_capabilities": {
+        "allow_network_mock": false,
+        "allow_header_override": false,
+        "allow_source_inspect": false,
+        "allow_local_fs_write": false
+      },
+      "timeout_s": 210,
+      "token_budget": 140000,
+      "seed_policy": "fixed",
+      "target_app": "live_cn",
+      "start_path": "https://cn.vuejs.org/guide/essentials/reactivity-fundamentals.html",
+      "prompt": "Visit the official Chinese Vue Reactivity Fundamentals page (https://cn.vuejs.org/guide/essentials/reactivity-fundamentals.html). Extract the two core functions recommended for declaring reactive state in the Composition API (`ref`, `reactive`) and the utility function that waits for the next DOM update (`nextTick`).",
+      "check_spec": {
+        "type": "l2_gt_snapshot",
+        "url": "https://cn.vuejs.org/guide/essentials/reactivity-fundamentals.html",
+        "extractor_id": "html_anchors",
+        "extractor_params": {
+          "expected_tokens": [
+            "ref",
+            "reactive",
+            "nextTick"
+          ]
+        },
+        "required_anchors": [
+          "ref",
+          "reactive",
+          "nextTick"
+        ],
+        "cluster_window_s": 21600
+      },
+      "gt_cache_ttl_s": 21600,
+      "tags": [
+        "D10_cn_workflow",
+        "live_cn",
+        "l2_cluster_15m",
+        "vue_cn"
+      ],
+      "volatility": "static"
+    },
+    {
+      "task_id": "l2b_cn_08_vite_zh_guide",
+      "suite": "l2b_live_cn",
+      "wave": "wave_a",
+      "track": "general_web",
+      "split": "dev",
+      "grading_mode": "hybrid",
+      "allowed_capabilities": {
+        "allow_network_mock": false,
+        "allow_header_override": false,
+        "allow_source_inspect": false,
+        "allow_local_fs_write": false
+      },
+      "timeout_s": 210,
+      "token_budget": 140000,
+      "seed_policy": "fixed",
+      "target_app": "live_cn",
+      "start_path": "https://cn.vite.dev/guide/",
+      "prompt": "Open the official Chinese Vite Getting Started guide (https://cn.vite.dev/guide/). Extract the Vite project scaffolding command (such as `npm create vite@latest`) and the minimum Node.js version requirement stated on the page.",
+      "check_spec": {
+        "type": "l2_gt_snapshot",
+        "url": "https://cn.vite.dev/guide/",
+        "extractor_id": "html_anchors",
+        "extractor_params": {
+          "expected_tokens": [
+            "create vite",
+            "Node.js"
+          ]
+        },
+        "required_anchors": [
+          "Vite",
+          "Node.js"
+        ],
+        "cluster_window_s": 21600
+      },
+      "gt_cache_ttl_s": 21600,
+      "tags": [
+        "D10_cn_workflow",
+        "live_cn",
+        "l2_cluster_15m",
+        "vite_cn"
+      ],
+      "volatility": "static"
+    },
+    {
+      "task_id": "l2b_cn_09_rust_zh_ownership",
+      "suite": "l2b_live_cn",
+      "wave": "wave_a",
+      "track": "general_web",
+      "split": "dev",
+      "grading_mode": "hybrid",
+      "allowed_capabilities": {
+        "allow_network_mock": false,
+        "allow_header_override": false,
+        "allow_source_inspect": false,
+        "allow_local_fs_write": false
+      },
+      "timeout_s": 210,
+      "token_budget": 140000,
+      "seed_policy": "fixed",
+      "target_app": "live_cn",
+      "start_path": "https://kaisery.github.io/trpl-zh-cn/ch04-01-what-is-ownership.html",
+      "prompt": "Read section 4.1 ('什么是所有权' / What is Ownership) of the Simplified Chinese Rust Programming Language book (https://kaisery.github.io/trpl-zh-cn/ch04-01-what-is-ownership.html). List Rust's three ownership rules and name the cleanup function automatically called when a value goes out of scope (`drop`).",
+      "check_spec": {
+        "type": "l2_gt_snapshot",
+        "url": "https://kaisery.github.io/trpl-zh-cn/ch04-01-what-is-ownership.html",
+        "extractor_id": "html_anchors",
+        "extractor_params": {
+          "expected_tokens": [
+            "所有者",
+            "作用域",
+            "drop"
+          ]
+        },
+        "required_anchors": [
+          "所有权",
+          "作用域",
+          "drop"
+        ],
+        "cluster_window_s": 21600
+      },
+      "gt_cache_ttl_s": 21600,
+      "tags": [
+        "D10_cn_workflow",
+        "live_cn",
+        "l2_cluster_15m",
+        "rust_cn"
+      ],
+      "volatility": "static"
+    },
+    {
+      "task_id": "l2b_cn_10_react_zh_learn",
+      "suite": "l2b_live_cn",
+      "wave": "wave_a",
+      "track": "general_web",
+      "split": "dev",
+      "grading_mode": "hybrid",
+      "allowed_capabilities": {
+        "allow_network_mock": false,
+        "allow_header_override": false,
+        "allow_source_inspect": false,
+        "allow_local_fs_write": false
+      },
+      "timeout_s": 210,
+      "token_budget": 140000,
+      "seed_policy": "fixed",
+      "target_app": "live_cn",
+      "start_path": "https://zh-hans.react.dev/learn",
+      "prompt": "Open the official Chinese React Quick Start page (https://zh-hans.react.dev/learn). Extract the component capitalization rule, the key feature of JSX syntax, and the Hook function used for state management (`useState`).",
+      "check_spec": {
+        "type": "l2_gt_snapshot",
+        "url": "https://zh-hans.react.dev/learn",
+        "extractor_id": "html_anchors",
+        "extractor_params": {
+          "expected_tokens": [
+            "JSX",
+            "useState",
+            "组件"
+          ]
+        },
+        "required_anchors": [
+          "React",
+          "JSX",
+          "useState"
+        ],
+        "cluster_window_s": 21600
+      },
+      "gt_cache_ttl_s": 21600,
+      "tags": [
+        "D10_cn_workflow",
+        "live_cn",
+        "l2_cluster_15m",
+        "react_cn"
+      ],
+      "volatility": "static"
+    },
+    {
+      "task_id": "l2b_cn_b01_ts_zh_types",
+      "suite": "l2b_live_cn",
+      "wave": "wave_a",
+      "track": "general_web",
+      "split": "blind",
+      "grading_mode": "hybrid",
+      "allowed_capabilities": {
+        "allow_network_mock": false,
+        "allow_header_override": false,
+        "allow_source_inspect": false,
+        "allow_local_fs_write": false
+      },
+      "timeout_s": 210,
+      "token_budget": 140000,
+      "seed_policy": "fixed",
+      "target_app": "live_cn",
+      "start_path": "https://www.typescriptlang.org/zh/docs/handbook/2/basic-types.html",
+      "prompt": "Open the official Chinese TypeScript Handbook Everyday Types page (https://www.typescriptlang.org/zh/docs/handbook/2/basic-types.html). Extract the TypeScript compiler command name (`tsc`) and the compiler options that enable the strictest type checking (`strict`, `noImplicitAny`, `strictNullChecks`).",
+      "check_spec": {
+        "type": "l2_gt_snapshot",
+        "url": "https://www.typescriptlang.org/zh/docs/handbook/2/basic-types.html",
+        "extractor_id": "html_anchors",
+        "extractor_params": {
+          "expected_tokens": [
+            "tsc",
+            "noImplicitAny",
+            "strictNullChecks"
+          ]
+        },
+        "required_anchors": [
+          "TypeScript",
+          "tsc",
+          "strictNullChecks"
+        ],
+        "cluster_window_s": 21600
+      },
+      "gt_cache_ttl_s": 21600,
+      "tags": [
+        "D10_cn_workflow",
+        "live_cn",
+        "l2_cluster_15m",
+        "ts_cn",
+        "blind"
+      ],
+      "volatility": "static"
+    },
+    {
+      "task_id": "l2b_cn_b02_progit_zh",
+      "suite": "l2b_live_cn",
+      "wave": "wave_a",
+      "track": "general_web",
+      "split": "blind",
+      "grading_mode": "hybrid",
+      "allowed_capabilities": {
+        "allow_network_mock": false,
+        "allow_header_override": false,
+        "allow_source_inspect": false,
+        "allow_local_fs_write": false
+      },
+      "timeout_s": 210,
+      "token_budget": 140000,
+      "seed_policy": "fixed",
+      "target_app": "live_cn",
+      "start_path": "https://git-scm.com/book/zh/v2",
+      "prompt": "Visit the table of contents for the Chinese 2nd edition of Pro Git (https://git-scm.com/book/zh/v2). Extract the exact Chinese titles of the first three chapters (matching '起步', 'Git 基础', and 'Git 分支').",
+      "check_spec": {
+        "type": "l2_gt_snapshot",
+        "url": "https://git-scm.com/book/zh/v2",
+        "extractor_id": "html_anchors",
+        "extractor_params": {
+          "expected_tokens": [
+            "起步",
+            "Git 基础",
+            "Git 分支"
+          ]
+        },
+        "required_anchors": [
+          "起步",
+          "Git 基础",
+          "Git 分支"
+        ],
+        "cluster_window_s": 21600
+      },
+      "gt_cache_ttl_s": 21600,
+      "tags": [
+        "D10_cn_workflow",
+        "live_cn",
+        "l2_cluster_15m",
+        "progit_cn",
+        "blind"
+      ],
+      "volatility": "static"
+    },
+    {
+      "task_id": "l2b_cn_b03_k8s_zh_overview",
+      "suite": "l2b_live_cn",
+      "wave": "wave_a",
+      "track": "general_web",
+      "split": "blind",
+      "grading_mode": "hybrid",
+      "allowed_capabilities": {
+        "allow_network_mock": false,
+        "allow_header_override": false,
+        "allow_source_inspect": false,
+        "allow_local_fs_write": false
+      },
+      "timeout_s": 210,
+      "token_budget": 140000,
+      "seed_policy": "fixed",
+      "target_app": "live_cn",
+      "start_path": "https://kubernetes.io/zh-cn/docs/concepts/overview/",
+      "prompt": "Open the official Chinese Kubernetes Concepts Overview page (https://kubernetes.io/zh-cn/docs/concepts/overview/). Extract the core Kubernetes capability keywords presented on the page (such as service discovery and load balancing '负载均衡', storage orchestration, automated rollouts and rollbacks, and self-healing '自我修复').",
+      "check_spec": {
+        "type": "l2_gt_snapshot",
+        "url": "https://kubernetes.io/zh-cn/docs/concepts/overview/",
+        "extractor_id": "html_anchors",
+        "extractor_params": {
+          "expected_tokens": [
+            "Kubernetes",
+            "负载均衡",
+            "自我修复"
+          ]
+        },
+        "required_anchors": [
+          "Kubernetes",
+          "负载均衡",
+          "自我修复"
+        ],
+        "cluster_window_s": 21600
+      },
+      "gt_cache_ttl_s": 21600,
+      "tags": [
+        "D10_cn_workflow",
+        "live_cn",
+        "l2_cluster_15m",
+        "k8s_cn",
+        "blind"
+      ],
+      "volatility": "static"
+    },
+    {
+      "task_id": "l2b_cn_b04_fastapi_zh",
+      "suite": "l2b_live_cn",
+      "wave": "wave_a",
+      "track": "general_web",
+      "split": "blind",
+      "grading_mode": "hybrid",
+      "allowed_capabilities": {
+        "allow_network_mock": false,
+        "allow_header_override": false,
+        "allow_source_inspect": false,
+        "allow_local_fs_write": false
+      },
+      "timeout_s": 210,
+      "token_budget": 140000,
+      "seed_policy": "fixed",
+      "target_app": "live_cn",
+      "start_path": "https://fastapi.tiangolo.com/zh/",
+      "prompt": "Open the official Chinese FastAPI homepage (https://fastapi.tiangolo.com/zh/). Extract the two foundational libraries FastAPI builds on (`Starlette` and `Pydantic`) and the path of the automatically generated interactive API documentation (`/docs`).",
+      "check_spec": {
+        "type": "l2_gt_snapshot",
+        "url": "https://fastapi.tiangolo.com/zh/",
+        "extractor_id": "html_anchors",
+        "extractor_params": {
+          "expected_tokens": [
+            "Starlette",
+            "Pydantic",
+            "/docs"
+          ]
+        },
+        "required_anchors": [
+          "FastAPI",
+          "Starlette",
+          "Pydantic"
+        ],
+        "cluster_window_s": 21600
+      },
+      "gt_cache_ttl_s": 21600,
+      "tags": [
+        "D10_cn_workflow",
+        "live_cn",
+        "l2_cluster_15m",
+        "fastapi_cn",
+        "blind"
+      ],
+      "volatility": "static"
+    }
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cra-bench.example.org/schema/task_spec.json",
+  "title": "TaskSpec",
+  "description": "Single source of truth specification for a Cra Browser Bench task.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "task_id",
+    "suite",
+    "wave",
+    "track",
+    "split",
+    "grading_mode",
+    "allowed_capabilities",
+    "timeout_s",
+    "token_budget",
+    "seed_policy",
+    "target_app",
+    "start_path",
+    "prompt",
+    "check_spec"
+  ],
+  "properties": {
+    "task_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-zA-Z0-9._-]+$"
+    },
+    "suite": {
+      "type": "string",
+      "minLength": 1
+    },
+    "wave": {
+      "type": "string",
+      "enum": ["wave_a", "wave_b", "wave_c"]
+    },
+    "track": {
+      "type": "string",
+      "enum": ["general_web", "devtools_debug"]
+    },
+    "split": {
+      "type": "string",
+      "enum": ["dev", "public_seeded", "blind"]
+    },
+    "grading_mode": {
+      "type": "string",
+      "enum": ["deterministic", "hybrid", "judge_primary"]
+    },
+    "allowed_capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "allow_network_mock",
+        "allow_header_override",
+        "allow_source_inspect",
+        "allow_local_fs_write"
+      ],
+      "properties": {
+        "allow_network_mock": { "type": "boolean" },
+        "allow_header_override": { "type": "boolean" },
+        "allow_source_inspect": { "type": "boolean" },
+        "allow_local_fs_write": { "type": "boolean" }
+      }
+    },
+    "timeout_s": {
+      "type": "integer",
+      "minimum": 10,
+      "maximum": 3600
+    },
+    "token_budget": {
+      "type": "integer",
+      "minimum": 1000
+    },
+    "seed_policy": {
+      "type": "string",
+      "enum": ["fixed", "commit_hash", "per_run_random"]
+    },
+    "target_app": {
+      "type": "string",
+      "minLength": 1
+    },
+    "start_path": {
+      "type": "string"
+    },
+    "prompt": {
+      "type": "string",
+      "minLength": 1
+    },
+    "check_spec": {
+      "type": "object"
+    },
+    "gt_cache_ttl_s": {
+      "type": ["integer", "null"],
+      "minimum": 0
+    },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "experimental": {
+      "type": "boolean",
+      "default": false
+    }
+  }
+}

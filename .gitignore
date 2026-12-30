@@ -1,0 +1,34 @@
+# Local secrets and machine-specific overrides (never commit)
+.env
+.env.local
+.env.*.local
+bench.local.yaml
+*.local.yaml
+*.local.yml
+*.local.json
+*.local.toml
+*.local.*
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+build/
+
+# Node dependencies and logs
+node_modules/
+pnpm-debug.log*
+npm-debug.log*
+
+# Benchmark runtime outputs and scratch artifacts
+runs/
+.tools/
+.cache/
+*.log
+.DS_Store
