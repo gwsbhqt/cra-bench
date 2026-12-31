@@ -2380,8 +2380,9 @@ def test_r2_p0_b_c_d_e_and_p1_h_i_runtime_contracts(tmp_path: Path, monkeypatch:
     assert p0d_res["changed_count"] == 1
 
     # Also verify Boss multi-app apps_state offline re-evaluation flips pass_raw/pass_clean
-    _locked_raw = json.loads((REPO_ROOT / "suites" / "tasks_locked.json").read_text(encoding="utf-8"))
-    _locked_items = _locked_raw if isinstance(_locked_raw, list) else _locked_raw["tasks"]
+    from cra_bench.harbor import load_all_harbor_tasks
+
+    _locked_items = load_all_harbor_tasks(REPO_ROOT)
     boss_task = next(
         t for t in _locked_items
         if isinstance(t, dict) and t.get("task_id") == "boss_01_cross_app_reconcile"

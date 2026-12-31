@@ -1,0 +1,49 @@
+version = "1.0"
+
+[metadata]
+author_name = "cra-bench"
+suite = "l2a_live_web"
+track = "general_web"
+split = "public_seeded"
+grading_mode = "hybrid"
+tags = ["live_web", "l2_cluster_15m", "mdn", "held_out"]
+
+[metadata.cra_bench]
+task_id = "l2a_live_b01_mdn_websockets"
+wave = "wave_a"
+token_budget = 140000
+seed_policy = "fixed"
+target_app = "live_web"
+start_path = "https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API"
+experimental = true
+gt_cache_ttl_s = 21600
+volatility = "static"
+
+[metadata.cra_bench.allowed_capabilities]
+allow_network_mock = false
+allow_header_override = false
+allow_source_inspect = false
+allow_local_fs_write = false
+
+[metadata.cra_bench.check_spec]
+type = "l2_gt_snapshot"
+url = "https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API"
+extractor_id = "html_anchors"
+required_anchors = ["WebSocket API", "WebSocket", "CloseEvent", "MessageEvent"]
+cluster_window_s = 21600
+
+[metadata.cra_bench.check_spec.extractor_params]
+expected_tokens = ["WebSocket", "CloseEvent", "MessageEvent"]
+
+[agent]
+timeout_sec = 210.0
+
+[verifier]
+timeout_sec = 180.0
+
+[environment]
+allow_internet = true
+cpus = 2
+memory_mb = 4096
+storage_mb = 10240
+workdir = "/workspace"

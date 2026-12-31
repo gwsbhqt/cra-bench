@@ -30,8 +30,8 @@ from typing import Any
 from cra_bench.models import TaskSpec as PydanticTaskSpec
 from cra_bench.scoring.grader import grade_task
 from cra_bench.scoring.sanitizer import SENSITIVE_DICT_KEYS, RuntimeSanitizer
-from suites.l1a_apex.catalog import (
-    APEX_CATALOG_PATH,
+from suites.l1a_apex import (
+    APEX_DIR,
     APEX_PROFILE_PATH,
     load_apex_tasks,
 )
@@ -162,7 +162,7 @@ def _assert_offline_regrade_parity(
 
 
 def test_apex_catalog_30_tasks_contract_and_profile() -> None:
-    assert APEX_CATALOG_PATH.is_file(), "suites/l1a_apex/tasks.json must exist"
+    assert APEX_DIR.is_dir(), "suites/l1a_apex Harbor suite directory must exist"
     assert APEX_PROFILE_PATH.is_file(), "suites/profiles/apex30.json must exist"
 
     tasks = load_apex_tasks()
@@ -195,7 +195,7 @@ def test_apex_catalog_30_tasks_contract_and_profile() -> None:
     assert profile["task_count"] == 30
     assert profile["track_counts"] == {"general_web": 24, "devtools_debug": 6}
     assert profile["split_counts"] == {"dev": 23, "public_seeded": 7}
-    assert profile["task_ids"] == ids
+    assert set(profile["task_ids"]) == set(ids)
 
 
 def test_apex_source_zero_spoilers_and_zero_external_urls() -> None:

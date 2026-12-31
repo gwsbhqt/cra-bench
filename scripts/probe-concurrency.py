@@ -1758,21 +1758,11 @@ def load_tasks_by_ids_or_profile(
     task_ids: list[str] | None = None,
     max_tasks: int | None = None,
 ) -> list[TaskSpec]:
-    all_tasks: dict[str, TaskSpec] = {}
-    for manifest in sorted((repo_root / "suites").rglob("*.json")):
-        if "profiles" in manifest.parts:
-            continue
-        try:
-            raw = json.loads(manifest.read_text(encoding="utf-8"))
-        except Exception:
-            continue
-        items = raw if isinstance(raw, list) else (raw.get("tasks") if isinstance(raw, dict) else None)
-        if not isinstance(items, list):
-            continue
-        for item in items:
-            if isinstance(item, dict) and "task_id" in item and "prompt" in item:
-                spec = TaskSpec.model_validate(item)
-                all_tasks[spec.task_id] = spec
+    from cra_bench.harbor import load_all_harbor_tasks
+
+    all_tasks: dict[str, TaskSpec] = {
+        item["task_id"]: TaskSpec.model_validate(item) for item in load_all_harbor_tasks(repo_root)
+    }
 
     if task_ids:
         selected = [all_tasks[tid] for tid in task_ids if tid in all_tasks]

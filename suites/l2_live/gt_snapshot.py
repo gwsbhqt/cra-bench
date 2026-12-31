@@ -80,12 +80,20 @@ class TruthExtractionError(RuntimeError):
 
 
 def load_live_tasks(suite: str | None = None, tasks_path: Path | None = None) -> list[dict[str, Any]]:
-    """Load the 32 audited Live-Web (18) + Live-CN (14) TaskSpec dicts."""
-    path = tasks_path or TASKS_PATH
-    data = json.loads(path.read_text(encoding="utf-8"))
-    tasks = list(data["tasks"] if isinstance(data, dict) else data)
-    if suite:
-        return [t for t in tasks if t.get("suite") == suite]
+    """Load the 32 audited Live-Web (18) + Live-CN (14) TaskSpec dicts from Harbor directories."""
+    if tasks_path is not None and tasks_path.is_file():
+        data = json.loads(tasks_path.read_text(encoding="utf-8"))
+        tasks = list(data["tasks"] if isinstance(data, dict) else data)
+        return [t for t in tasks if t.get("suite") == suite] if suite else tasks
+    from cra_bench.harbor import discover_harbor_tasks
+
+    suites_root = SUITE_DIR.parent
+    target_suites = [suite] if suite else ["l2a_live_web", "l2b_live_cn"]
+    tasks: list[dict[str, Any]] = []
+    for sid in target_suites:
+        sdir = suites_root / sid
+        if sdir.is_dir():
+            tasks.extend(pkg.to_task_spec() for pkg in discover_harbor_tasks(sdir))
     return tasks
 
 

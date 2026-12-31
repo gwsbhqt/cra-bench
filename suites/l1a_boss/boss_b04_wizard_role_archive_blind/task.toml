@@ -1,0 +1,45 @@
+version = "1.0"
+
+[metadata]
+author_name = "cra-bench"
+suite = "l1a_boss"
+track = "general_web"
+split = "public_seeded"
+grading_mode = "deterministic"
+tags = ["boss", "held_out", "D7_role_isolation", "D7_session_expiry", "D6_pdf_download", "D9_long_rollback"]
+
+[metadata.cra_bench]
+task_id = "boss_b04_wizard_role_archive_blind"
+wave = "wave_a"
+token_budget = 220000
+seed_policy = "fixed"
+target_app = "vault_flow"
+start_path = "/?scenario=boss_b04_wizard_role_archive_blind&seed=blind-v1-boss_b04_wizard_role_archive_blind"
+experimental = false
+extra_target_apps = []
+
+[metadata.cra_bench.allowed_capabilities]
+allow_network_mock = false
+allow_header_override = false
+allow_source_inspect = false
+allow_local_fs_write = false
+
+[metadata.cra_bench.check_spec]
+type = "control_api"
+app = "vault_flow"
+apps = ["vault_flow"]
+scenario = "boss_b04_wizard_role_archive_blind"
+seed = "blind-v1-boss_b04_wizard_role_archive_blind"
+
+[agent]
+timeout_sec = 300.0
+
+[verifier]
+timeout_sec = 120.0
+
+[environment]
+allow_internet = false
+cpus = 2
+memory_mb = 4096
+storage_mb = 10240
+workdir = "/workspace"

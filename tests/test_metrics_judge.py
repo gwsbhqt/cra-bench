@@ -1548,9 +1548,10 @@ def test_unified_grader_all_88_local_tasks_and_hybrid_zero_browser_gate() -> Non
     """P0-12 / P2-04 / P2-06: grade_task covers all 88 local tasks and blocks Hybrid zero-browser bypass."""
     from cra_bench.scoring.grader import LOCAL_CORE_SUITES, grade_task
 
+    from cra_bench.harbor import load_all_harbor_tasks
+
     repo_root = Path(__file__).resolve().parents[1]
-    raw_catalog = json.loads((repo_root / "suites" / "tasks_locked.json").read_text(encoding="utf-8"))
-    all_tasks = raw_catalog["tasks"] if isinstance(raw_catalog, dict) else raw_catalog
+    all_tasks = load_all_harbor_tasks(repo_root)
     local_tasks = [t for t in all_tasks if t.get("suite") in LOCAL_CORE_SUITES]
     assert len(local_tasks) == 118
 

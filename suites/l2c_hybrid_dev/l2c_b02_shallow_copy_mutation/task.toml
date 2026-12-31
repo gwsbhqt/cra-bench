@@ -1,0 +1,44 @@
+version = "1.0"
+
+[metadata]
+author_name = "cra-bench"
+suite = "l2c_hybrid_dev"
+track = "devtools_debug"
+split = "public_seeded"
+grading_mode = "hybrid"
+tags = ["D11_hybrid_debug", "held_out"]
+
+[metadata.cra_bench]
+task_id = "l2c_b02_shallow_copy_mutation"
+wave = "wave_a"
+token_budget = 140000
+seed_policy = "fixed"
+target_app = "hybrid_dev"
+start_path = "/fixtures/l2c_b02_shallow_copy_mutation/index.html"
+experimental = false
+
+[metadata.cra_bench.allowed_capabilities]
+allow_network_mock = false
+allow_header_override = false
+allow_source_inspect = true
+allow_local_fs_write = true
+
+[metadata.cra_bench.check_spec]
+type = "hybrid_bug_diagnosis"
+fixture_id = "l2c_b02_shallow_copy_mutation"
+bug_file = "app.js"
+bug_symbol = "cloneProfile"
+root_cause_keywords = ["shallow", "nested", "mutate"]
+
+[agent]
+timeout_sec = 210.0
+
+[verifier]
+timeout_sec = 180.0
+
+[environment]
+allow_internet = false
+cpus = 2
+memory_mb = 4096
+storage_mb = 10240
+workdir = "/workspace"

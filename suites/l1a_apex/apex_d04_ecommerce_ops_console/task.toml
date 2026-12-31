@@ -1,0 +1,44 @@
+version = "1.0"
+
+[metadata]
+author_name = "cra-bench"
+suite = "l1a_apex"
+track = "general_web"
+split = "dev"
+grading_mode = "deterministic"
+tags = ["apex", "D12_high_dom_density", "D3_table_filter", "D3_batch_edit"]
+
+[metadata.cra_bench]
+task_id = "apex_d04_ecommerce_ops_console"
+wave = "wave_a"
+token_budget = 240000
+seed_policy = "fixed"
+target_app = "apex_arena"
+start_path = "/?scenario=apex_d04_ecommerce_ops_console&seed=dev-v1"
+experimental = false
+extra_target_apps = []
+
+[metadata.cra_bench.allowed_capabilities]
+allow_network_mock = false
+allow_header_override = false
+allow_source_inspect = false
+allow_local_fs_write = false
+
+[metadata.cra_bench.check_spec]
+type = "control_api"
+app = "apex_arena"
+scenario = "apex_d04_ecommerce_ops_console"
+seed = "dev-v1"
+
+[agent]
+timeout_sec = 300.0
+
+[verifier]
+timeout_sec = 120.0
+
+[environment]
+allow_internet = false
+cpus = 2
+memory_mb = 4096
+storage_mb = 10240
+workdir = "/workspace"

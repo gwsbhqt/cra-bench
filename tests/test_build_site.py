@@ -20,10 +20,10 @@ from cra_bench.site.catalog import load_task_catalog
 def repo(tmp_path):
     root = tmp_path.resolve() / "project"
     source = Path(__file__).resolve().parents[1]
-    for filename in ("suites/tasks_locked.json", "suites/profiles/release.json", "scripts/check-sanitize.py"):
-        target = root / filename
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source / filename, target)
+    shutil.copytree(source / "suites", root / "suites", ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    target = root / "scripts/check-sanitize.py"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(source / "scripts/check-sanitize.py", target)
     return root
 
 

@@ -23,8 +23,8 @@ from suites.l1c_real_v2.adapter import EXCLUDED_UPSTREAM_TASKS, REALV2Adapter
 from suites.l2_live.gt_snapshot import CLUSTER_WINDOW_S, LiveGroundTruthSnapshotter
 from suites.l2c_hybrid.fixtures import HYBRID_BUG_CATALOG, materialize_hybrid_fixture, verify_hybrid_diagnosis
 from suites.registry import (
-    CATALOG_PATH,
     PROFILES_DIR,
+    SUITES_DIR,
     load_all_tasks,
     load_profile,
     load_profile_tasks,
@@ -291,8 +291,8 @@ def test_xinglan_vault_and_devlab_end_to_end() -> None:
 
 def test_l2c_date_task_requires_browser_verification_and_diagnosis() -> None:
     task_id = "l2c_08_date_utc_shift"
-    catalog = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
-    prompt = next(task["prompt"] for task in catalog["tasks"] if task["task_id"] == task_id)
+    tasks = load_all_tasks()
+    prompt = next(task["prompt"] for task in tasks if task["task_id"] == task_id)
     fixture = next(spec for spec in HYBRID_BUG_CATALOG if spec.task_id == task_id)
 
     assert prompt == fixture.prompt
@@ -303,7 +303,7 @@ def test_l2c_date_task_requires_browser_verification_and_diagnosis() -> None:
 
 
 def test_v1_catalog_160_tasks_contract_and_profiles() -> None:
-    assert CATALOG_PATH.is_file(), "suites/tasks_locked.json must exist"
+    assert SUITES_DIR.is_dir(), "suites/ Harbor root must exist"
     tasks = load_all_tasks()
     assert len(tasks) == 210
 

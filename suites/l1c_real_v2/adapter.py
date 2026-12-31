@@ -23,8 +23,7 @@ from pathlib import Path
 from typing import Any
 
 SUITE_DIR = Path(__file__).resolve().parent
-TASKS_PATH = SUITE_DIR / "tasks.json"
-EVAL_SCRIPTS_DIR = SUITE_DIR / "eval_scripts"
+EVAL_SCRIPTS_DIR = SUITE_DIR
 
 # Upstream tasks audited out under the 5-Gate Task Audit Policy
 EXCLUDED_UPSTREAM_TASKS: dict[str, str] = {
@@ -54,10 +53,14 @@ REAL_V2_APP_URLS: dict[str, str] = {
 
 
 def load_real_v2_tasks(tasks_path: Path | None = None) -> list[dict[str, Any]]:
-    """Load the 28 audited REAL Bench v2 TaskSpec dicts from suites/l1c_real_v2/tasks.json."""
-    path = tasks_path or TASKS_PATH
-    data = json.loads(path.read_text(encoding="utf-8"))
-    return list(data["tasks"] if isinstance(data, dict) else data)
+    """Load the 28 audited REAL Bench v2 TaskSpec dicts from Harbor directories."""
+    if tasks_path is not None and tasks_path.is_file():
+        data = json.loads(tasks_path.read_text(encoding="utf-8"))
+        return list(data["tasks"] if isinstance(data, dict) else data)
+    from cra_bench.harbor import discover_harbor_tasks
+
+    target = tasks_path if tasks_path is not None else SUITE_DIR
+    return [pkg.to_task_spec() for pkg in discover_harbor_tasks(target)]
 
 
 def _is_zero_action_empty_state(finish_payload: dict[str, Any]) -> bool:
@@ -196,16 +199,31 @@ class REALV2Adapter:
         except Exception as exc:
             return {"ok": False, "http_status": 0, "error": str(exc), "payload": None}
 
+    def resolve_eval_script_path(self, script_name: str, task_id: str | None = None) -> Path | None:
+        """Resolve a REAL v2 eval script inside its Harbor task `tests/` dir (or custom dir)."""
+        direct = self.eval_scripts_dir / script_name
+        if direct.is_file():
+            return direct
+        if task_id:
+            cand = SUITE_DIR / task_id / "tests" / script_name
+            if cand.is_file():
+                return cand
+        for match in sorted(SUITE_DIR.glob(f"*/tests/{script_name}")):
+            if match.is_file():
+                return match
+        return None
+
     def run_eval_script(
         self,
         script_name: str,
         finish_payload: dict[str, Any],
         *,
+        task_id: str | None = None,
         timeout_s: float = 30.0,
     ) -> dict[str, Any]:
         """Execute a vendored deterministic REAL v2 Python evaluator script against finish JSON."""
-        script_path = self.eval_scripts_dir / script_name
-        if not script_path.is_file():
+        script_path = self.resolve_eval_script_path(script_name, task_id=task_id)
+        if script_path is None:
             return {
                 "ok": False,
                 "score": 0.0,
@@ -277,7 +295,11 @@ class REALV2Adapter:
         spec = task.get("check_spec", {}) or {}
         script_name = spec.get("eval_script")
         if isinstance(script_name, str) and script_name.strip():
-            script_res = self.run_eval_script(script_name.strip(), finish_payload)
+            script_res = self.run_eval_script(
+                script_name.strip(),
+                finish_payload,
+                task_id=str(task.get("task_id") or "") or None,
+            )
             return script_res
 
         required_keys = spec.get("required_finish_keys", [])

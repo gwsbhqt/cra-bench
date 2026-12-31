@@ -140,7 +140,7 @@ def test_real_v2_catalog_valid_and_audited() -> None:
     tasks = load_real_v2_tasks()
     assert len(tasks) == 28
     assert sum(1 for t in tasks if t["split"] == "dev") == 20
-    assert sum(1 for t in tasks if t["split"] == "blind") == 8
+    assert sum(1 for t in tasks if t["split"] == "public_seeded") == 8
 
     seen_ids: set[str] = set()
     for t in tasks:
@@ -155,7 +155,7 @@ def test_real_v2_catalog_valid_and_audited() -> None:
         assert cs["upstream_task_id"] not in EXCLUDED_UPSTREAM_TASKS
         assert cs["app_slug"] in REAL_V2_APP_URLS
         assert cs["base_url"].startswith("https://")
-        script_path = EVAL_SCRIPTS_DIR / cs["eval_script"]
+        script_path = EVAL_SCRIPTS_DIR / t["task_id"] / "tests" / cs["eval_script"]
         assert script_path.is_file()
         assert len(script_path.read_text(encoding="utf-8").splitlines()) >= 15
 
@@ -302,7 +302,7 @@ def test_webarena_catalog_and_docker_assets() -> None:
     tasks = load_webarena_tasks()
     assert len(tasks) == 32
     assert sum(1 for t in tasks if t["split"] == "dev") == 24
-    assert sum(1 for t in tasks if t["split"] == "blind") == 8
+    assert sum(1 for t in tasks if t["split"] == "public_seeded") == 8
     assert sum(1 for t in tasks if t["target_app"] == "webarena_shopping") == 12
     assert sum(1 for t in tasks if t["target_app"] == "webarena_admin") == 10
     assert sum(1 for t in tasks if t["target_app"] == "webarena_reddit") == 10
@@ -438,9 +438,9 @@ def test_live_catalog_counts_and_schema() -> None:
     assert len(web) == 18
     assert len(cn) == 14
     assert sum(1 for t in web if t["split"] == "dev") == 14
-    assert sum(1 for t in web if t["split"] == "blind") == 4
+    assert sum(1 for t in web if t["split"] == "public_seeded") == 4
     assert sum(1 for t in cn if t["split"] == "dev") == 10
-    assert sum(1 for t in cn if t["split"] == "blind") == 4
+    assert sum(1 for t in cn if t["split"] == "public_seeded") == 4
 
     urls: set[str] = set()
     for t in all_live:

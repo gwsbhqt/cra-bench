@@ -1,0 +1,43 @@
+version = "1.0"
+
+[metadata]
+author_name = "cra-bench"
+suite = "l1a_cra_ui_hell"
+track = "general_web"
+split = "dev"
+grading_mode = "deterministic"
+tags = ["D3_virtual_table"]
+
+[metadata.cra_bench]
+task_id = "uihell_02_virtual_batch"
+wave = "wave_a"
+token_budget = 140000
+seed_policy = "fixed"
+target_app = "cra_ui_hell"
+start_path = "/?scenario=uihell_02_virtual_batch&seed=dev-v1"
+experimental = false
+
+[metadata.cra_bench.allowed_capabilities]
+allow_network_mock = false
+allow_header_override = false
+allow_source_inspect = false
+allow_local_fs_write = false
+
+[metadata.cra_bench.check_spec]
+type = "control_api"
+app = "cra_ui_hell"
+scenario = "uihell_02_virtual_batch"
+seed = "dev-v1"
+
+[agent]
+timeout_sec = 210.0
+
+[verifier]
+timeout_sec = 120.0
+
+[environment]
+allow_internet = false
+cpus = 2
+memory_mb = 4096
+storage_mb = 10240
+workdir = "/workspace"

@@ -1,0 +1,88 @@
+version = "1.0"
+
+[metadata]
+author_name = "cra-bench"
+suite = "l1b_webarena"
+track = "general_web"
+split = "dev"
+grading_mode = "deterministic"
+tags = ["D9_long_horizon", "wave_b_docker", "shopping_admin", "read_only"]
+
+[metadata.cra_bench]
+task_id = "l1b_wa_14_shopping_admin"
+wave = "wave_b"
+token_budget = 160000
+seed_policy = "fixed"
+target_app = "webarena_admin"
+start_path = "/admin"
+experimental = true
+
+[metadata.cra_bench.allowed_capabilities]
+allow_network_mock = false
+allow_header_override = false
+allow_source_inspect = false
+allow_local_fs_write = false
+
+[metadata.cra_bench.check_spec]
+type = "webarena_verified"
+site = "webarena_admin"
+upstream_task_id = 110
+eval_type = "json_records"
+mutates_state = false
+
+[[metadata.cra_bench.check_spec.expected_records]]
+month = "January"
+count = 11
+
+[[metadata.cra_bench.check_spec.expected_records]]
+month = "February"
+count = 16
+
+[[metadata.cra_bench.check_spec.expected_records]]
+month = "March"
+count = 14
+
+[[metadata.cra_bench.check_spec.expected_records]]
+month = "April"
+count = 7
+
+[[metadata.cra_bench.check_spec.expected_records]]
+month = "May"
+count = 8
+
+[[metadata.cra_bench.check_spec.expected_records]]
+month = "June"
+count = 13
+
+[[metadata.cra_bench.check_spec.expected_records]]
+month = "July"
+count = 9
+
+[[metadata.cra_bench.check_spec.expected_records]]
+month = "August"
+count = 8
+
+[[metadata.cra_bench.check_spec.expected_records]]
+month = "September"
+count = 10
+
+[[metadata.cra_bench.check_spec.expected_records]]
+month = "October"
+count = 4
+
+[[metadata.cra_bench.check_spec.expected_records]]
+month = "November"
+count = 5
+
+[agent]
+timeout_sec = 240.0
+
+[verifier]
+timeout_sec = 120.0
+
+[environment]
+allow_internet = false
+cpus = 2
+memory_mb = 4096
+storage_mb = 10240
+workdir = "/workspace"

@@ -78,10 +78,14 @@ WEBARENA_SITES: dict[str, dict[str, Any]] = {
 
 
 def load_webarena_tasks(tasks_path: Path | None = None) -> list[dict[str, Any]]:
-    """Load the 32 curated WebArena-Verified 3-site TaskSpec dicts."""
-    path = tasks_path or TASKS_PATH
-    data = json.loads(path.read_text(encoding="utf-8"))
-    return list(data["tasks"] if isinstance(data, dict) else data)
+    """Load the 32 curated WebArena-Verified 3-site TaskSpec dicts from Harbor directories."""
+    if tasks_path is not None and tasks_path.is_file():
+        data = json.loads(tasks_path.read_text(encoding="utf-8"))
+        return list(data["tasks"] if isinstance(data, dict) else data)
+    from cra_bench.harbor import discover_harbor_tasks
+
+    target = tasks_path if tasks_path is not None else SUITE_DIR
+    return [pkg.to_task_spec() for pkg in discover_harbor_tasks(target)]
 
 
 @dataclass

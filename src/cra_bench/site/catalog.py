@@ -76,14 +76,15 @@ class TaskCatalog:
 
 
 def load_task_catalog(repo_root: Path) -> TaskCatalog:
-    locked = resource_file("tasks_locked.json", repo_root / "suites/tasks_locked.json")
+    from cra_bench.harbor import load_all_harbor_tasks
+
+    rows = load_all_harbor_tasks(repo_root)
     release = resource_file("release.json", repo_root / "suites/profiles/release.json")
-    rows = json.loads(locked.read_text(encoding="utf-8"))["tasks"]
     tasks = {row["task_id"]: row for row in rows}
     experimental = frozenset(tid for tid, row in tasks.items() if _is_experimental_record(row))
     release_ids = frozenset(json.loads(release.read_text(encoding="utf-8"))["task_ids"]) - experimental
     if not release_ids <= tasks.keys() or len(tasks) != len(rows):
-        raise ValueError("Inconsistent locked task catalog and release profile")
+        raise ValueError("Inconsistent Harbor task catalog and release profile")
     baseline = frozenset(tid for tid in release_ids if tasks[tid]["suite"] != "l1a_apex")
     catalog = TaskCatalog({}, release_ids, baseline, experimental)
     return TaskCatalog({tid: catalog.public_meta(row) for tid, row in tasks.items()}, release_ids, baseline, experimental)

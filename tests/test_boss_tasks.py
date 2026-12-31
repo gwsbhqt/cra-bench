@@ -23,8 +23,8 @@ from typing import Any
 import pytest
 
 from cra_bench.models import TaskSpec as PydanticTaskSpec
-from suites.l1a_boss.catalog import (
-    BOSS_CATALOG_PATH,
+from suites.l1a_boss import (
+    BOSS_DIR,
     BOSS_PROFILE_PATH,
     load_boss_tasks,
 )
@@ -93,7 +93,7 @@ def _new_opener() -> urllib.request.OpenerDirector:
 # ---------------------------------------------------------------------------
 
 def test_boss_catalog_20_tasks_contract_and_profile() -> None:
-    assert BOSS_CATALOG_PATH.is_file(), "suites/l1a_boss/tasks.json must exist"
+    assert BOSS_DIR.is_dir(), "suites/l1a_boss Harbor suite directory must exist"
     assert BOSS_PROFILE_PATH.is_file(), "suites/profiles/boss.json must exist"
 
     tasks = load_boss_tasks()
@@ -120,7 +120,7 @@ def test_boss_catalog_20_tasks_contract_and_profile() -> None:
     assert sum(1 for t in tasks if t["track"] == "general_web") == 14
     assert sum(1 for t in tasks if t["track"] == "devtools_debug") == 6
     assert sum(1 for t in tasks if t["split"] == "dev") == 14
-    assert sum(1 for t in tasks if t["split"] == "blind") == 6
+    assert sum(1 for t in tasks if t["split"] == "public_seeded") == 6
     assert sum(1 for t in tasks if t.get("extra_target_apps")) == 6
 
     profile = json.loads(BOSS_PROFILE_PATH.read_text(encoding="utf-8"))
@@ -130,7 +130,7 @@ def test_boss_catalog_20_tasks_contract_and_profile() -> None:
     assert profile["task_count"] == 20
     assert profile["track_counts"] == {"general_web": 14, "devtools_debug": 6}
     assert profile["split_counts"] == {"dev": 14, "public_seeded": 6}
-    assert profile["task_ids"] == ids
+    assert set(profile["task_ids"]) == set(ids)
 
 
 # ---------------------------------------------------------------------------

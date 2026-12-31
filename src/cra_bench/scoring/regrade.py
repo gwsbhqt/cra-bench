@@ -71,31 +71,11 @@ def _read_json_any(path: Path) -> dict[str, Any] | None:
 
 
 def load_task_catalog(repo_root: Path | None = None) -> dict[str, dict[str, Any]]:
-    """Load TaskSpec dictionaries keyed by task_id from locked and suite manifests."""
+    """Load TaskSpec dictionaries keyed by task_id from canonical Harbor task directories."""
+    from cra_bench.harbor import load_all_harbor_tasks
+
     root = (repo_root or repo_root_from_file()).resolve()
-    catalog: dict[str, dict[str, Any]] = {}
-    locked = root / "suites" / "tasks_locked.json"
-    candidates: list[Path] = []
-    if locked.is_file():
-        candidates.append(locked)
-    suites_dir = root / "suites"
-    if suites_dir.is_dir():
-        for p in sorted(suites_dir.rglob("*.json")):
-            if "profiles" in p.parts or p == locked:
-                continue
-            candidates.append(p)
-    for manifest in candidates:
-        try:
-            raw = json.loads(manifest.read_text(encoding="utf-8"))
-        except Exception:
-            continue
-        items = raw if isinstance(raw, list) else (raw.get("tasks") if isinstance(raw, dict) else None)
-        if not isinstance(items, list):
-            continue
-        for item in items:
-            if isinstance(item, dict) and item.get("task_id") and item["task_id"] not in catalog:
-                catalog[str(item["task_id"])] = item
-    return catalog
+    return {item["task_id"]: item for item in load_all_harbor_tasks(root)}
 
 
 def _resolve_run_artifact(

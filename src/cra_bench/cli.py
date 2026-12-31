@@ -81,31 +81,13 @@ def _load_profile_tasks(
     else:
         raise ValueError(f"Unsupported profile JSON structure in {profile_path}")
 
-    # Collect all TaskSpec entries, preferring locked SSOT catalog first
+    # Collect all TaskSpec entries from canonical Harbor task directories
+    from cra_bench.harbor import load_all_harbor_tasks
+
     all_tasks: dict[str, TaskSpec] = {}
-    locked_path = repo_root / "suites" / "tasks_locked.json"
-    if locked_path.is_file():
-        locked_raw = json.loads(locked_path.read_text(encoding="utf-8"))
-        locked_items = locked_raw if isinstance(locked_raw, list) else (locked_raw.get("tasks") if isinstance(locked_raw, dict) else [])
-        if isinstance(locked_items, list):
-            for item in locked_items:
-                if isinstance(item, dict) and "task_id" in item and "prompt" in item:
-                    spec = TaskSpec.model_validate(item)
-                    all_tasks[spec.task_id] = spec
-    for manifest in sorted((repo_root / "suites").rglob("*.json")):
-        if "profiles" in manifest.parts or manifest == locked_path:
-            continue
-        try:
-            raw = json.loads(manifest.read_text(encoding="utf-8"))
-        except Exception:
-            continue
-        items = raw if isinstance(raw, list) else (raw.get("tasks") if isinstance(raw, dict) else None)
-        if not isinstance(items, list):
-            continue
-        for item in items:
-            if isinstance(item, dict) and "task_id" in item and "prompt" in item and item["task_id"] not in all_tasks:
-                spec = TaskSpec.model_validate(item)
-                all_tasks[spec.task_id] = spec
+    for item in load_all_harbor_tasks(repo_root):
+        spec = TaskSpec.model_validate(item)
+        all_tasks[spec.task_id] = spec
 
     if not task_ids:
         selected = list(all_tasks.values())
@@ -803,6 +785,47 @@ def _cmd_build_site(args: argparse.Namespace, config: BenchConfig, repo_root: Pa
     return 0
 
 
+def _cmd_harbor(args: argparse.Namespace, repo_root: Path) -> int:
+    from cra_bench.harbor import (
+        GOLDEN_SNAPSHOT_TASKS,
+        check_golden_snapshot_drift,
+        export_harbor_bundle,
+        find_harbor_task_dir,
+        materialize_harbor_task,
+        validate_harbor_path,
+    )
+
+    target = Path(args.path).resolve() if args.path else (repo_root / "suites")
+    if args.harbor_command == "validate":
+        result = validate_harbor_path(target)
+        drifts: list[str] = []
+        if target == (repo_root / "suites").resolve():
+            for tid in sorted(GOLDEN_SNAPSHOT_TASKS):
+                tdir = find_harbor_task_dir(tid, repo_root=repo_root)
+                if tdir is not None:
+                    drifts.extend(check_golden_snapshot_drift(tdir))
+        payload = result.to_dict()
+        payload["golden_drifts"] = drifts
+        payload["ok"] = result.ok and not drifts
+        print(json.dumps(payload, indent=2, ensure_ascii=False))
+        return 0 if payload["ok"] else 1
+    if args.harbor_command == "build":
+        out_dir = Path(args.out_dir).resolve()
+        if (target / "task.toml").is_file():
+            materialize_harbor_task(target, out_dir)
+            print(json.dumps({"ok": True, "out_dir": str(out_dir), "task_count": 1}, indent=2))
+            return 0
+        summary = export_harbor_bundle(target, out_dir, tar_gz=False, overwrite=bool(args.overwrite))
+        print(json.dumps({"ok": True, **summary}, indent=2))
+        return 0
+    if args.harbor_command == "export":
+        out_dir = Path(args.out_dir).resolve()
+        summary = export_harbor_bundle(target, out_dir, tar_gz=bool(args.tar_gz), overwrite=bool(args.overwrite))
+        print(json.dumps({"ok": True, **summary}, indent=2))
+        return 0
+    return 2
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="cra-bench",
@@ -936,6 +959,20 @@ def build_parser() -> argparse.ArgumentParser:
                         help="Allow open P0 or blocking judge verdicts; still check integrity and sanitization, and emit noindex")
     p_site.add_argument("--overwrite", action="store_true", help="Atomically replace the output directory only after all checks pass")
 
+    p_harbor = sub.add_parser("harbor", help="Validate, build, or export open-source Harbor task packages")
+    h_sub = p_harbor.add_subparsers(dest="harbor_command", required=True)
+    h_val = h_sub.add_parser("validate", help="Validate Harbor task.toml, instruction.md, and golden snapshot drift")
+    h_val.add_argument("path", nargs="?", default=None, help="Task dir, suite dir, or suites root (default: suites)")
+    h_bld = h_sub.add_parser("build", help="Materialize assembled Harbor task packages into an output directory")
+    h_bld.add_argument("path", nargs="?", default=None, help="Task dir, suite dir, or suites root (default: suites)")
+    h_bld.add_argument("--out-dir", required=True, help="Destination directory for assembled packages")
+    h_bld.add_argument("--overwrite", action="store_true")
+    h_exp = h_sub.add_parser("export", help="Export standalone Harbor bundle (optional deterministic .tar.gz)")
+    h_exp.add_argument("path", nargs="?", default=None, help="Suite dir or suites root (default: suites)")
+    h_exp.add_argument("--out-dir", required=True, help="Destination bundle directory")
+    h_exp.add_argument("--tar-gz", action="store_true", help="Also emit deterministic PAX .tar.gz archive")
+    h_exp.add_argument("--overwrite", action="store_true")
+
     sub.add_parser("gc", help="Reap orphaned process groups under sandbox root")
     return parser
 
@@ -980,6 +1017,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_build_site(args, config, repo_root)
     if args.command == "check-parity":
         return _cmd_check_parity(args)
+    if args.command == "harbor":
+        return _cmd_harbor(args, repo_root)
     if args.command == "gc":
         return _cmd_gc(config)
     return 2

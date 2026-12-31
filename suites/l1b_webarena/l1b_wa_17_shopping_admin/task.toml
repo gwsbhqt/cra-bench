@@ -1,0 +1,52 @@
+version = "1.0"
+
+[metadata]
+author_name = "cra-bench"
+suite = "l1b_webarena"
+track = "general_web"
+split = "dev"
+grading_mode = "deterministic"
+tags = ["D9_long_horizon", "wave_b_docker", "shopping_admin", "mutates_state"]
+
+[metadata.cra_bench]
+task_id = "l1b_wa_17_shopping_admin"
+wave = "wave_b"
+token_budget = 160000
+seed_policy = "fixed"
+target_app = "webarena_admin"
+start_path = "/admin"
+experimental = true
+
+[metadata.cra_bench.allowed_capabilities]
+allow_network_mock = false
+allow_header_override = false
+allow_source_inspect = false
+allow_local_fs_write = false
+
+[metadata.cra_bench.check_spec]
+type = "webarena_verified"
+site = "webarena_admin"
+upstream_task_id = 375
+eval_type = "state_predicate"
+mutates_state = true
+
+[metadata.cra_bench.check_spec.expected_fields]
+verified = true
+
+[metadata.cra_bench.check_spec.network_expectation]
+method = "GET"
+url_pattern = "__SHOPPING_ADMIN__/admin/system_design_theme/edit/id/3"
+status_code = { __harbor_null__ = true }
+
+[agent]
+timeout_sec = 240.0
+
+[verifier]
+timeout_sec = 120.0
+
+[environment]
+allow_internet = false
+cpus = 2
+memory_mb = 4096
+storage_mb = 10240
+workdir = "/workspace"

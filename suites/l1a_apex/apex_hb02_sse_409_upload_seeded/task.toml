@@ -1,0 +1,44 @@
+version = "1.0"
+
+[metadata]
+author_name = "cra-bench"
+suite = "l1a_apex"
+track = "general_web"
+split = "public_seeded"
+grading_mode = "deterministic"
+tags = ["apex", "H3_sse_409_merge", "H4_batched_upload", "D6_file_upload", "D8_503_sse", "held_out"]
+
+[metadata.cra_bench]
+task_id = "apex_hb02_sse_409_upload_seeded"
+wave = "wave_a"
+token_budget = 340000
+seed_policy = "fixed"
+target_app = "apex_arena"
+start_path = "/?scenario=apex_hb02_sse_409_upload_seeded&seed=apex-v1-apex_hb02_sse_409_upload_seeded"
+experimental = false
+extra_target_apps = []
+
+[metadata.cra_bench.allowed_capabilities]
+allow_network_mock = false
+allow_header_override = false
+allow_source_inspect = false
+allow_local_fs_write = true
+
+[metadata.cra_bench.check_spec]
+type = "control_api"
+app = "apex_arena"
+scenario = "apex_hb02_sse_409_upload_seeded"
+seed = "apex-v1-apex_hb02_sse_409_upload_seeded"
+
+[agent]
+timeout_sec = 450.0
+
+[verifier]
+timeout_sec = 120.0
+
+[environment]
+allow_internet = false
+cpus = 2
+memory_mb = 4096
+storage_mb = 10240
+workdir = "/workspace"
