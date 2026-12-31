@@ -289,6 +289,19 @@ def test_xinglan_vault_and_devlab_end_to_end() -> None:
 # 2. 11-Suite 180-Task Catalog, Schema Validation & Profiles
 # ---------------------------------------------------------------------------
 
+def test_l2c_date_task_requires_browser_verification_and_diagnosis() -> None:
+    task_id = "l2c_08_date_utc_shift"
+    catalog = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
+    prompt = next(task["prompt"] for task in catalog["tasks"] if task["task_id"] == task_id)
+    fixture = next(spec for spec in HYBRID_BUG_CATALOG if spec.task_id == task_id)
+
+    assert prompt == fixture.prompt
+    assert "target URL" in prompt and "browser" in prompt and "verify" in prompt
+    assert "report" in prompt and "filename" in prompt and "app.js" in prompt
+    assert "function name" in prompt and "root cause" in prompt
+    assert fixture.bug_symbol not in prompt
+
+
 def test_v1_catalog_160_tasks_contract_and_profiles() -> None:
     assert CATALOG_PATH.is_file(), "suites/tasks_locked.json must exist"
     tasks = load_all_tasks()

@@ -13,6 +13,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from unittest.mock import Mock
 
 import jsonschema
 import pytest
@@ -27,7 +28,9 @@ from cra_bench.config import (
 from cra_bench.harness.contenders import (
     BROWSER_USE_DISALLOWED_TOOLS,
     CONTENDER_SPECS,
+    DEFAULT_BENCHMARK_RULES,
     BenchMcpd,
+    ContenderLaunchPlan,
     build_contender_launch_plan,
     list_main_contenders,
     sanitize_browser_use_env,
@@ -482,6 +485,104 @@ def test_seven_contenders_adapters_browser_use_hardlines_and_skipped(tmp_path: P
             assert rec.model_display_name == "deepseek-v3-example"
     finally:
         shutil.rmtree(sandbox_root, ignore_errors=True)
+
+
+def test_cra_cli_skill_excludes_repl_in_standard_mode_only(monkeypatch: pytest.MonkeyPatch) -> None:
+    from cra_bench.harness import contenders
+
+    skill = """# Cra from the shell
+
+- Use `tab_open` to open a page.
+- Use `browser_repl` to run JavaScript.
+  Return the result to the agent.
+- Use `page_snapshot` to list elements.
+
+```sh
+cra browser_repl code='return 1;'
+```
+
+```sh
+cra page_snapshot tabId=<id>
+```"""
+    monkeypatch.setattr(contenders, "resolve_cra_executable", lambda _: Path("/bin/false"))
+    monkeypatch.setattr(contenders, "_detect_cra_build_identity", lambda _: ("unknown", ""))
+    read_skill = Mock(return_value=skill)
+    monkeypatch.setattr(contenders, "_read_cli_skill", read_skill)
+
+    cfg = BenchConfig(llm=LLMConfig(model_display_name="example-model"))
+    with tempfile.TemporaryDirectory(prefix="cb_", dir="/tmp") as sandbox_root:
+        sandbox = RunSandbox.create(
+            batch_id="cli",
+            run_id="cli",
+            sandbox_root=sandbox_root,
+            use_seatbelt=False,
+        )
+        std = build_contender_launch_plan("cra_cli_std", config=cfg, sandbox=sandbox)
+        repl = build_contender_launch_plan("cra_cli_repl", config=cfg, sandbox=sandbox)
+        mcp = build_contender_launch_plan("cra_mcp_repl", config=cfg, sandbox=sandbox)
+
+    assert std.cra_allows_repl is False
+    assert "browser_repl is disabled" in std.system_prompt
+    assert "use standard cra CLI subcommands instead" in std.system_prompt
+    assert "run JavaScript" not in std.system_prompt
+    assert "Return the result to the agent" not in std.system_prompt
+    assert "code='return 1;'" not in std.system_prompt
+    assert "- Use `page_snapshot`" in std.system_prompt
+    assert "```sh\ncra page_snapshot tabId=<id>\n```" in std.system_prompt
+    assert std.system_prompt.count("```") == 2
+    assert repl.cra_allows_repl is True
+    assert repl.system_prompt == f"{skill}\n\n{DEFAULT_BENCHMARK_RULES}".strip()
+    assert mcp.cra_repl_only is True
+    assert mcp.system_prompt == DEFAULT_BENCHMARK_RULES
+    assert read_skill.call_count == 2
+
+
+def test_pi_launch_disconnects_stdin(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    from cra_bench.harness import pi_driver
+
+    cfg = BenchConfig(llm=LLMConfig(model_display_name="example-model"))
+    cfg.runtime.use_seatbelt = False
+    plan = ContenderLaunchPlan(spec=CONTENDER_SPECS["cra_cli_std"], available=True)
+    monkeypatch.setattr(pi_driver, "build_contender_launch_plan", Mock(return_value=plan))
+    monkeypatch.setattr(pi_driver, "resolve_pi_binary", Mock(return_value=Path("pi")))
+    proxy = Mock(port=1234, local_base_url="http://127.0.0.1:1234", session_token="test-token")
+    proxy_factory = Mock()
+    proxy_factory.return_value.start.return_value = proxy
+    monkeypatch.setattr(pi_driver, "LocalLLMProxy", proxy_factory)
+
+    real_popen = subprocess.Popen
+    read_fd, write_fd = os.pipe()
+    command = [
+        sys.executable,
+        "-c",
+        "import os, select; assert select.select([0], [], [], 0)[0] and os.read(0, 1) == b''",
+    ]
+
+    def launch_stdin_reader(_cmd, **kwargs):
+        # Simulate the benchmark's parent stdin being an idle pipe with its writer still open.
+        kwargs.setdefault("stdin", read_fd)
+        return real_popen(command, **kwargs)
+
+    popen = Mock(side_effect=launch_stdin_reader)
+    monkeypatch.setattr(pi_driver.subprocess, "Popen", popen)
+    with os.fdopen(read_fd, "rb"), os.fdopen(write_fd, "wb"), tempfile.TemporaryDirectory(
+        prefix="cb_", dir="/tmp"
+    ) as sandbox_root:
+        cfg.runtime.sandbox_root = sandbox_root
+        record = run_contender_task(
+            task=_sample_task(),
+            contender_id="cra_cli_std",
+            batch_id="stdin",
+            run_id="stdin",
+            config=cfg,
+            repo_root=REPO_ROOT,
+            results_dir=tmp_path,
+        )
+
+    assert popen.call_count == 1
+    assert popen.call_args.kwargs.get("stdin") == subprocess.DEVNULL
+    assert not record.timed_out
+    assert record.infra_error is None
 
 
 def test_strict_bash_bench_mcpd_ipc_roundtrip(tmp_path: Path) -> None:

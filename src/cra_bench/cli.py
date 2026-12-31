@@ -568,6 +568,7 @@ def _cmd_regrade(args: argparse.Namespace, config: BenchConfig, repo_root: Path)
         rerun_judge=bool(args.rerun_judge),
         repo_root=repo_root,
         model_display_name=args.model_display_name or config.llm.model_display_name,
+        max_workers=int(getattr(args, "max_workers", 1) or 1),
     )
     print(json.dumps(summary, indent=2, ensure_ascii=False))
     return 0
@@ -876,6 +877,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_regrade.add_argument("--rerun-judge", action="store_true", help="Also re-run Track B LLM Judge offline")
     p_regrade.add_argument("--model-display-name", type=str, default=None)
+    p_regrade.add_argument("--max-workers", type=int, default=1, help="Parallel worker threads for offline regrade (default: 1)")
 
     p_pub = sub.add_parser("publish-run", help="Publish deeply sanitized committable archive to results/<run_id>/")
     p_pub.add_argument("--runs-dir", required=True, help="Source runs directory or batch directory")

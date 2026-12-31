@@ -7,6 +7,7 @@ import json
 import logging
 import os
 import plistlib
+import re
 import select
 import shutil
 import socket
@@ -1980,6 +1981,24 @@ def _read_cli_skill(binary: str, skill_args: list[str], *, required: bool = True
     return ""
 
 
+def _standard_cra_cli_skill(skill_text: str) -> str:
+    # Match whole Markdown blocks so removing an example cannot leave an open fence.
+    bullet = r"(?:[-+*]|\d+[.)])[ \t]+"
+    blocks = re.compile(
+        r"^[ \t]*(?P<fence>(?P<marker>`|~)(?P=marker){2,})[^\n]*\n"
+        r"(?:.*\n)*?^[ \t]*(?P=fence)(?P=marker)*[ \t]*(?:\n|$)"
+        rf"|^[ \t]*{bullet}[^\n]*"
+        rf"(?:\n[ \t]+(?![ \t]|{bullet}|`{{3,}}|~{{3,}})\S[^\n]*)*(?:\n|$)",
+        re.MULTILINE,
+    )
+    filtered = blocks.sub(lambda block: "" if "browser_repl" in block[0] else block[0], skill_text)
+    rule = (
+        "Standard CLI mode: browser_repl is disabled for this ablation seat; "
+        "do NOT call cra browser_repl—use standard cra CLI subcommands instead."
+    )
+    return f"{filtered.rstrip()}\n\n{rule}".lstrip()
+
+
 def build_contender_launch_plan(
     contender_id: str,
     *,
@@ -2087,6 +2106,8 @@ def build_contender_launch_plan(
         cli_env["CRA_COMPACT"] = "1"
         cli_env["CRA_SESSION"] = make_safe_session_name("cra", sandbox.batch_id, sandbox.run_id)
         skill_text = _read_cli_skill(str(cra_exe), ["--cli", "skill"], required=True)
+        if spec.mode == "cli" and not allows_repl:
+            skill_text = _standard_cra_cli_skill(skill_text)
         sys_prompt = f"{skill_text}\n\n{DEFAULT_BENCHMARK_RULES}".strip()
         return ContenderLaunchPlan(
             spec=spec,

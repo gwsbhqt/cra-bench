@@ -7796,7 +7796,7 @@
       "seed_policy": "fixed",
       "target_app": "hybrid_dev",
       "start_path": "/fixtures/l2c_08_date_utc_shift/index.html",
-      "prompt": "Inspect formatInvoiceDate in app.js and explain why passing 'YYYY-MM-DD' causes off-by-one day shifts across timezones.",
+      "prompt": "Open the live target URL in your browser and verify the displayed invoice date against the expected date, May 1, 2026. Then inspect app.js and report the faulty filename, the exact function name, and the root cause of the date shift.",
       "check_spec": {
         "type": "hybrid_bug_diagnosis",
         "fixture_id": "l2c_08_date_utc_shift",

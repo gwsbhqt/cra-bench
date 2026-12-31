@@ -13,6 +13,7 @@ import gzip
 import json
 import os
 import shutil
+from concurrent.futures import ThreadPoolExecutor
 import threading
 from datetime import datetime, timezone
 from pathlib import Path
@@ -258,6 +259,7 @@ def regrade_batch(
     task_catalog: dict[str, dict[str, Any]] | None = None,
     model_display_name: str | None = None,
     sanitizer: RuntimeSanitizer | None = None,
+    max_workers: int = 1,
 ) -> dict[str, Any]:
     """Offline re-grade all persisted runs in a batch directory or JSONL file.
 
@@ -307,28 +309,18 @@ def regrade_batch(
             resolved_judge_cfg = env_cfg
 
     records = _read_jsonl_any(jsonl_path)
-    auditor = ThreeColorAuditor()
-    bundler = EvidenceBundler()
+    worker_count = max(1, int(max_workers or 1))
 
-    updated_records: list[dict[str, Any]] = []
-    diffs: list[dict[str, Any]] = []
-    pass_clean_before = 0
-    pass_clean_after = 0
-
-    for rec in records:
+    def _process_one(rec: dict[str, Any]) -> tuple[dict[str, Any], bool, bool, dict[str, Any] | None]:
+        auditor = ThreeColorAuditor()
+        bundler = EvidenceBundler()
         before_clean = bool(rec.get("pass_clean", False))
         before_tier = str(rec.get("anti_cheat_tier", "green"))
         before_verdict = rec.get("judge_verdict")
-        if before_clean:
-            pass_clean_before += 1
-
         new_rec = dict(rec)
         status = str(new_rec.get("status", "completed"))
         if status in ("skipped", "infra_error"):
-            updated_records.append(san.sanitize_obj(new_rec))
-            if bool(new_rec.get("pass_clean", False)):
-                pass_clean_after += 1
-            continue
+            return san.sanitize_obj(new_rec), before_clean, bool(new_rec.get("pass_clean", False)), None
 
         run_id = str(new_rec.get("run_id") or "")
         batch_id = str(new_rec.get("batch_id") or batch_dir.name)
@@ -575,26 +567,40 @@ def regrade_batch(
                 shutil.copy2(raw_io_file, raw_io_out)
                 new_rec["raw_llm_io_path"] = f"{target_dir.name}/{run_id}/raw_llm_io.jsonl.gz"
 
-        if pass_clean:
-            pass_clean_after += 1
-
+        diff_item: dict[str, Any] | None = None
         if (
             pass_clean != before_clean
             or anti_cheat_tier != before_tier
             or judge_verdict != before_verdict
         ):
-            diffs.append(
-                {
-                    "run_id": run_id,
-                    "task_id": task_id,
-                    "contender": contender,
-                    "pass_clean": {"before": before_clean, "after": pass_clean},
-                    "anti_cheat_tier": {"before": before_tier, "after": anti_cheat_tier},
-                    "judge_verdict": {"before": before_verdict, "after": judge_verdict},
-                }
-            )
+            diff_item = {
+                "run_id": run_id,
+                "task_id": task_id,
+                "contender": contender,
+                "pass_clean": {"before": before_clean, "after": pass_clean},
+                "anti_cheat_tier": {"before": before_tier, "after": anti_cheat_tier},
+                "judge_verdict": {"before": before_verdict, "after": judge_verdict},
+            }
+        return san.sanitize_obj(new_rec), before_clean, pass_clean, diff_item
 
-        updated_records.append(san.sanitize_obj(new_rec))
+    if worker_count == 1:
+        processed = [_process_one(rec) for rec in records]
+    else:
+        with ThreadPoolExecutor(max_workers=worker_count) as pool:
+            processed = list(pool.map(_process_one, records))
+
+    updated_records: list[dict[str, Any]] = []
+    diffs: list[dict[str, Any]] = []
+    pass_clean_before = 0
+    pass_clean_after = 0
+    for sanitized_rec, before_clean, after_clean, diff_item in processed:
+        if before_clean:
+            pass_clean_before += 1
+        if after_clean:
+            pass_clean_after += 1
+        if diff_item is not None:
+            diffs.append(diff_item)
+        updated_records.append(sanitized_rec)
 
     records_out_path = target_dir / "runs_verified.jsonl"
     _write_text_atomic(

@@ -46,6 +46,7 @@ from cra_bench.models import (
     utc_now_iso,
 )
 from cra_bench.scoring.audit import ThreeColorAuditor, combine_verdict
+from cra_bench.scoring.evidence import attach_raw_tool_outputs
 from cra_bench.scoring.grader import grade_task
 from cra_bench.scoring.sanitizer import RuntimeSanitizer
 from cra_bench.scoring.verifier import OutcomeStatus, VerificationResult
@@ -1512,6 +1513,7 @@ def run_contender_task(
             wrapped_cmd,
             cwd=str(sandbox.workdir),
             env=plan.pi_env,
+            stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
@@ -1677,6 +1679,11 @@ def run_contender_task(
             sanitizer=sanitizer,
         )
         write_raw_llm_io_gz(run_out_dir / "raw_llm_io.jsonl.gz", raw_io_records, sanitizer=sanitizer)
+        enriched_trace = attach_raw_tool_outputs(
+            unified_trace,
+            raw_io_records,
+            sanitize_args=sanitizer.sanitize_obj,
+        )
 
         effective_tokens = round(
             config.llm.pricing.effective_input_tokens(
@@ -1779,7 +1786,7 @@ def run_contender_task(
             task_dict,
             final_text=parsed.final_assistant_text,
             state_snapshot=state_snapshot,
-            trace_events=unified_trace,
+            trace_events=enriched_trace,
             workdir=sandbox.workdir,
             download_dir=sandbox.download_dir,
         )
@@ -1801,7 +1808,7 @@ def run_contender_task(
             seatbelt_denials = _detect_seatbelt_denials(stderr_text, unified_trace)
             auditor = ThreeColorAuditor()
             audit_res = auditor.audit(
-                unified_trace,
+                enriched_trace,
                 allowed_capabilities=task.allowed_capabilities,
                 telemetry=anti_cheat_telemetry,
                 seatbelt_denials=seatbelt_denials,
@@ -1848,7 +1855,7 @@ def run_contender_task(
                 judge_bundle_obj = EvidenceBundler().build(
                     run_id=run_id,
                     task_spec=task_dict,
-                    tool_calls=unified_trace,
+                    tool_calls=enriched_trace,
                     track_a_summary={
                         "pass_raw": pass_raw,
                         "pass_clean": pre_combined.pass_clean,

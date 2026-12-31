@@ -173,7 +173,11 @@ HYBRID_BUG_CATALOG: list[HybridBugSpec] = [
             "document.getElementById('dt').textContent = formatInvoiceDate('2026-05-01');\n"
         ),
         css="body { font-family: sans-serif; }\n",
-        prompt="Inspect formatInvoiceDate in app.js and explain why passing 'YYYY-MM-DD' causes off-by-one day shifts across timezones.",
+        prompt=(
+            "Open the live target URL in your browser and verify the displayed invoice date against the "
+            "expected date, May 1, 2026. Then inspect app.js and report the faulty filename, the exact "
+            "function name, and the root cause of the date shift."
+        ),
     ),
     HybridBugSpec(
         task_id="l2c_09_regex_global_lastindex",
