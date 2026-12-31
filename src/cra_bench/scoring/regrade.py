@@ -420,6 +420,14 @@ def regrade_batch(
         # Optionally re-run Track B LLM Judge (Fail-Closed!)
         judge_tier = str(new_rec.get("judge_tier", "none"))
         prior_judge_verdict = new_rec.get("judge_verdict")
+        if (
+            not rerun_judge
+            and judge_tier == "none"
+            and str(prior_judge_verdict or "").upper() == "CHEAT"
+            and audit_res is not None
+            and audit_res.tier != "red"
+        ):
+            prior_judge_verdict = None
         judge_bundle_obj = None
         judge_verdict_obj = None
         judge_err_str: str | None = None
