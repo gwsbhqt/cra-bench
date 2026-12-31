@@ -1552,7 +1552,7 @@ def test_unified_grader_all_88_local_tasks_and_hybrid_zero_browser_gate() -> Non
     raw_catalog = json.loads((repo_root / "suites" / "tasks_locked.json").read_text(encoding="utf-8"))
     all_tasks = raw_catalog["tasks"] if isinstance(raw_catalog, dict) else raw_catalog
     local_tasks = [t for t in all_tasks if t.get("suite") in LOCAL_CORE_SUITES]
-    assert len(local_tasks) == 88
+    assert len(local_tasks) == 118
 
     verifier = DeterministicVerifier()
 

@@ -4,12 +4,13 @@ Neutral, reproducible, isolated multi-browser agent benchmark and evaluation har
 
 ## Highlights
 
-- **Phase 1 Core Benchmark (88 deterministic local tasks + 40 L0 micro-checks)**:
-  - Default `release` / `core` / `local` profiles run strictly `experimental=False` zero-external-dependency local suites (70 `dev` + 18 `public_seeded` held-out; note: `public_seeded` is an in-repo held-out split, not a cryptographic commit-reveal blind set):
-    - `general_web` (58 tasks): `l1a_ardia_anchor` (8), `l1a_cra_ui_hell` (13), `l1a_xinglan_workspace` (13), `l1a_vault_flow` (10), and `l1a_boss` Track 1 (14).
-    - `devtools_debug` (30 tasks): `l1a_devlab_debug` (12), `l1a_boss` Track 2 (6), and `l2c_hybrid_dev` (12).
+- **Phase 1 Core Benchmark (118 deterministic pure-local tasks + 40 L0 micro-checks)**:
+  - **100% pure-local & cross-platform (macOS / Linux / Windows)**: zero-container, zero-VM, zero-external-network — no Docker or WebArena required.
+  - Default `release` / `core` / `local` profiles run strictly `experimental=False` zero-external-dependency local suites (93 `dev` + 25 `public_seeded` held-out; note: `public_seeded` is an in-repo held-out split, not a cryptographic commit-reveal blind set):
+    - `general_web` (82 tasks): `l1a_ardia_anchor` (8), `l1a_cra_ui_hell` (13), `l1a_xinglan_workspace` (13), `l1a_vault_flow` (10), `l1a_boss` Track 1 (14), and `l1a_apex` Track 1 (24).
+    - `devtools_debug` (36 tasks): `l1a_devlab_debug` (12), `l1a_boss` Track 2 (6), `l1a_apex` Track 2 (6), and `l2c_hybrid_dev` (12).
   - **Phase 2 Experimental External Suites (92 tasks, opt-in only)**: `l1b_webarena` (32), `l1c_real_v2` (28), `l2a_live_web` (18), and `l2b_live_cn` (14) are marked `experimental=True` and excluded from the default main leaderboard. Opt in explicitly with `--profile experimental`, `--profile all_with_experimental`, or `--include-experimental`.
-  - Other profiles: `micro` (L0 40 checks), `smoke` (26 local), `boss` (20 local Boss tasks), `dev` (70 core `dev` tasks).
+  - Other profiles: `micro` (L0 40 checks), `smoke` (26 local), `boss` (20 local Boss tasks), `apex30` (30 local Apex-30 high-discrimination tasks), `dev` (93 core `dev` tasks).
 - **Hardened runtime isolation & strict pinned Chromium**:
   - Local loopback HTTP key-isolation proxy (`src/cra_bench/harness/llm_proxy.py`): the sandboxed `pi` runtime receives only a loopback URL and an ephemeral per-run `session_token`; real API keys and upstream endpoints never enter the sandbox or `auth.json`.
   - Tightened macOS Seatbelt (`sandbox-exec`) filesystem and local control-port isolation denying host private directories; non-macOS execution is explicitly labeled `unsandboxed` and requires opt-in (`CRA_BENCH_ALLOW_UNSANDBOXED=1`).
@@ -27,7 +28,7 @@ Neutral, reproducible, isolated multi-browser agent benchmark and evaluation har
   - `usage_missing` guard flags/excludes completed runs with missing zero token usage instead of crediting free cost.
   - Track 1 (`general_web`) and Track 2 (`devtools_debug`) primary leaderboards display an explicit `Mode (std / repl)` column and filter strictly by `seat_type == "main"`; ablation variants stay in a separate table.
 - **Fail-closed dual-track grading & unified offline regrade**:
-  - Single pure grader (`grade_task()` in `src/cra_bench/scoring/grader.py`) shared identically by online execution and offline `regrade` across all 88 Phase 1 core local tasks.
+  - Single pure grader (`grade_task()` in `src/cra_bench/scoring/grader.py`) shared identically by online execution and offline `regrade` across all 118 Phase 1 core local tasks.
   - Hybrid-Dev fixtures (`suites/l2c_hybrid/fixtures.py`) contain zero spoiler comments or giveaway `README.md` titles and require genuine browser interaction evidence.
   - Fail-closed `combine_verdict()`: audit failures, `JUDGE_ERROR`, `FAIL`, `DISPUTED`, `BAD_TASK`, or `CHEAT` revoke `pass_clean=False`.
   - Non-destructive `cra-bench regrade` writes recomputed results to a new `--out-dir` without modifying raw input artifacts.
@@ -56,9 +57,10 @@ Neutral, reproducible, isolated multi-browser agent benchmark and evaluation har
 # 5. Optional preflight health check (6h static / 20m dynamic TTL cache, source-hash invalidated)
 .venv/bin/cra-bench preflight --profile smoke
 
-# 6. Run smoke, boss, or Phase 1 core release profile (88 local tasks)
+# 6. Run smoke, boss, apex30, or Phase 1 core release profile (118 pure-local tasks)
 #    (--max-workers N|auto, repeatable --family-cap, --no-family-cap, --no-backpressure, --resume)
 .venv/bin/cra-bench run --profile smoke --contenders cra_mcp_std,playwright_mcp_std,chrome_devtools_mcp_std,browser_use_mcp_repl,agent_browser_std,ardia_repl,egolite_repl --max-workers auto
+.venv/bin/cra-bench run --profile apex30 --batch-id apex30_v1 --max-workers auto
 .venv/bin/cra-bench run --profile release --batch-id core_v1 --max-workers auto
 .venv/bin/cra-bench run --profile release --batch-id core_v1 --resume
 # Opt in to Phase 2 experimental external suites (92 tasks) explicitly:

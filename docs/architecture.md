@@ -18,7 +18,7 @@ flowchart LR
 
 ## Core Design Principles
 
-1. **Neutrality & Open Reproducibility**: The Phase 1 Core Benchmark (88 local tasks), all 5 local MIT target apps, and scoring logic are open-source and deterministic. Model endpoints, keys, and display names are injected externally via gitignored local configs (`bench.local.yaml`, `.env.local`) or environment variables.
+1. **Neutrality, Pure-Local Portability & Open Reproducibility**: The Phase 1 Core Benchmark (118 deterministic local tasks), all 6 local MIT target apps, and scoring logic are 100% pure-local, cross-platform (macOS / Linux / Windows), zero-container, zero-VM, and zero-external-network (no Docker or WebArena required). Model endpoints, keys, and display names are injected externally via gitignored local configs (`bench.local.yaml`, `.env.local`) or environment variables.
 2. **Dual-Track Separation**: General web automation (`general_web`) is strictly separated from developer debugging (`devtools_debug`). Both primary leaderboards filter strictly by `seat_type == "main"`; ablation variants appear only in the separate ablation table.
 3. **Zero-Interference Isolation**: Every worker runs in its own Seatbelt-confined workdir, isolated browser profile/instance, clean `TZ=UTC` environment, file-locked dynamic port lease, and loopback `LocalLLMProxy` so real API keys never enter the sandbox.
 4. **Anti-Gaming Metrics & Fail-Closed Grading**: Headline metrics bill cold end-to-end wall time (`browser_boot_s + agent_wall_s`) and cap failed tasks at their frozen per-task `token_budget` (no peer-dependent `P90`). Grading combines the unified pure grader (`grade_task()`), fail-closed three-color anti-cheat auditing, and blinded heterogeneous LLM judging (`combine_verdict()`).
@@ -37,20 +37,22 @@ cra-bench/
 │   └── scoring/            # grader.py, verifier.py, normalize.py, preflight.py, audit.py, evidence.py, llm_judge.py, sanitizer.py, regrade.py, archive.py, metrics.py, aggregate.py
 ├── extensions/             # Minimal single-MCP bridge extension for isolated pi runtime
 ├── l0/                     # LLM-free protocol & DOM primitive micro-benchmark (40 checks)
-├── targets/                # 5 reusable MIT local target apps + launcher + ui-attest.js
+├── targets/                # 6 reusable MIT local target apps + launcher + ui-attest.js
 │   ├── ardia_anchor/       # Standalone anchor frontend tasks
 │   ├── cra_ui_hell/        # Virtual table, nested Shadow DOM, iframe, DnD, Canvas, SSE, Cmd+K, PDF
 │   ├── xinglan_workspace/  # High-density synthetic Chinese enterprise workspace
 │   ├── vault_flow/         # Auth/session expiry, multi-account isolation, upload/download hashing
-│   └── devlab_debug/       # Track 2 Console/Network/CSS/Mock/Header debugging target
+│   ├── devlab_debug/       # Track 2 Console/Network/CSS/Mock/Header debugging target
+│   └── apex_arena/         # 30-task modular Apex Arena (Vision/Spatial, High-DOM-Density, Widget Hell, Multi-Tab Horizon)
 ├── docker/                 # Experimental WebArena 3-site Compose, healthcheck & reset scripts
 ├── suites/                 # Task catalog (tasks_locked.json), adapters, hybrid fixtures, and profiles
 │   ├── l1a_boss/           # 20 multi-app & multi-fault compound tasks
+│   ├── l1a_apex/           # 30 pure-local high-discrimination Apex-30 tasks
 │   ├── l2c_hybrid/         # 12 sanitized browser + local code debugging fixtures
 │   ├── l1b_webarena/       # Phase 2 experimental Docker suite (32 tasks)
 │   ├── l1c_real_v2/        # Phase 2 experimental hosted SPA suite (28 tasks)
 │   ├── l2_live/            # Phase 2 experimental live snapshot suites (32 tasks)
-│   └── profiles/           # micro, smoke, boss, dev, local, core, release, experimental, all_with_experimental
+│   └── profiles/           # micro, smoke, boss, apex30, dev, local, core, release, experimental, all_with_experimental
 ├── calibration/            # Golden calibration schema & Kappa evaluation utilities
 ├── results/                # Committable sanitized archives (manifest, leaderboard, compressed traces)
 ├── scripts/                # Streaming .gz sanitize scanner, cleanroom exporter, local setup bootstrap
@@ -58,9 +60,9 @@ cra-bench/
 └── tests/                  # Unit, integration, security, and contract tests
 ```
 
-## Dual-Track Task Hierarchy (88 Phase 1 Core + 92 Phase 2 Experimental)
+## Dual-Track Task Hierarchy (118 Phase 1 Core + 92 Phase 2 Experimental)
 
-### Phase 1 Core Benchmark (`experimental=False`, default `release` / `core` / `local` profile)
+### Phase 1 Core Benchmark (`experimental=False`, default `release` / `core` / `local` profile — 100% pure-local, cross-platform macOS/Linux/Windows, zero-container/VM/external-network)
 
 | Track | Layer | Suite | Wave | `dev` | `public_seeded` | Total | Primary Focus |
 |---|---|---|---|---:|---:|---:|---|
@@ -69,10 +71,12 @@ cra-bench/
 | `general_web` | L1-A | `l1a_xinglan_workspace` (MIT) | `wave_a` | 10 | 3 | **13** | Synthetic Chinese enterprise approvals, multi-filter tables, bulk edits, cascading forms, cross-tab workflows |
 | `general_web` | L1-A | `l1a_vault_flow` (MIT) | `wave_a` | 8 | 2 | **10** | Auth/session expiry re-login, multi-account isolation, upload parsing & download hash checks |
 | `general_web` | L1-A | `l1a_boss` Track 1 (MIT) | `wave_a` | 10 | 4 | **14** | Multi-app cross-site workflows (2–3 local apps), 401/409/503 recovery, compound UI obstacles |
+| `general_web` | L1-A | `l1a_apex` Track 1 (MIT) | `wave_a` | 18 | 6 | **24** | Vision/Canvas/SVG spatial ops, 5k–15k dense DOM enterprise UIs, controlled/editor/portal/shadow widgets, 4–5 tab state machines |
 | `devtools_debug` | L1-A | `l1a_devlab_debug` (MIT) | `wave_a` | 10 | 2 | **12** | Network 500/latency, Console stack traces, CSS stacking, HTTP mocks, canary headers |
 | `devtools_debug` | L1-A | `l1a_boss` Track 2 (MIT) | `wave_a` | 4 | 2 | **6** | Concurrent multi-fault DevTools triage |
+| `devtools_debug` | L1-A | `l1a_apex` Track 2 (MIT) | `wave_a` | 5 | 1 | **6** | CSS layout/contrast visual bug-hunting, 11k-node PR diff review, Shadow/Portal event propagation, multi-tab SSE/409/header telemetry debug |
 | `devtools_debug` | L2-C | `l2c_hybrid_dev` (MIT) | `wave_a` | 10 | 2 | **12** | Browser reproduction + local fixture debugging (zero spoiler comments, browser-evidence check) |
-| **Core Total** | — | **7 local suites** | `wave_a` | **70** | **18** | **88** | 58 `general_web` + 30 `devtools_debug` |
+| **Core Total** | — | **8 local suites** | `wave_a` | **93** | **25** | **118** | 82 `general_web` + 36 `devtools_debug` |
 
 ### Phase 2 Experimental External Suites (`experimental=True`, opt-in only)
 
@@ -84,7 +88,7 @@ cra-bench/
 | `general_web` | L2-B | `l2b_live_cn` | `wave_a` | 10 | 4 | **14** | Experimental live Chinese sites (TTL snapshots) |
 | **Experimental Total** | — | **4 external suites** | — | **68** | **24** | **92** | Excluded from default main leaderboard |
 
-> **Split honesty note**: All 42 `public_seeded` tasks (18 core + 24 experimental) are stored inside this public repository as local held-out splits with fixed seeds (`seed_policy: "fixed"`). They are **not** cryptographic commit-reveal blind sets.
+> **Split honesty note**: All 49 `public_seeded` tasks (25 core + 24 experimental) are stored inside this public repository as local held-out splits with fixed seeds (`seed_policy: "fixed"`). They are **not** cryptographic commit-reveal blind sets.
 
 In addition, **L0 (40 LLM-free micro-benchmarks)** measures tool schema token cost, cold start latency, snapshot payload size, edge DOM primitives, and concurrency degradation.
 
@@ -93,10 +97,11 @@ In addition, **L0 (40 LLM-free micro-benchmarks)** measures tool schema token co
 - `micro`: L0 only (40 checks, 0 LLM tasks).
 - `smoke`: 26 curated local `dev` tasks (19 `general_web` + 7 `devtools_debug`) + L0.
 - `boss`: 20 local Boss compound tasks (14 `general_web` + 6 `devtools_debug`).
-- `dev`: 70 Phase 1 core `dev` tasks + L0.
-- `local` / `core` / `release`: 88 Phase 1 core tasks (`experimental=False`) + L0.
+- `apex30`: 30 pure-local Apex-30 high-discrimination tasks (24 `general_web` + 6 `devtools_debug`; 23 `dev` + 7 `public_seeded`).
+- `dev`: 93 Phase 1 core `dev` tasks + L0.
+- `local` / `core` / `release`: 118 Phase 1 core pure-local tasks (`experimental=False`) + L0.
 - `experimental`: 92 Phase 2 experimental external tasks (`experimental=True`).
-- `all_with_experimental`: all 180 tasks (explicit opt-in only) + L0.
+- `all_with_experimental`: all 210 tasks (explicit opt-in only) + L0.
 
 ## Execution Model, Atomic Persistence & Offline Regrade
 

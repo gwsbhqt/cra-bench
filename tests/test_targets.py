@@ -82,7 +82,7 @@ def test_all_five_targets_dynamic_launch_and_negative_gate() -> None:
     with TargetLauncher(dynamic_ports=True) as launcher:
         endpoints = launcher.start(["all"])
         assert set(endpoints.keys()) == set(APP_REGISTRY.keys())
-        assert len(endpoints) == 5
+        assert len(endpoints) == 6
 
         health = launcher.health_all()
         for name, ep in endpoints.items():
@@ -292,10 +292,10 @@ def test_xinglan_vault_and_devlab_end_to_end() -> None:
 def test_v1_catalog_160_tasks_contract_and_profiles() -> None:
     assert CATALOG_PATH.is_file(), "suites/tasks_locked.json must exist"
     tasks = load_all_tasks()
-    assert len(tasks) == 180
+    assert len(tasks) == 210
 
     ids = [t["task_id"] for t in tasks]
-    assert len(set(ids)) == 180, "All 180 task_ids must be globally unique"
+    assert len(set(ids)) == 210, "All 210 task_ids must be globally unique"
 
     # Strict validation against BOTH local validator AND core-harness Pydantic TaskSpec
     for t in tasks:
@@ -305,15 +305,15 @@ def test_v1_catalog_160_tasks_contract_and_profiles() -> None:
         assert parsed.task_id == t["task_id"]
 
     # Exact dual-track, experimental, split, wave, and suite counts
-    assert sum(1 for t in tasks if t["track"] == "general_web") == 150
-    assert sum(1 for t in tasks if t["track"] == "devtools_debug") == 30
-    assert sum(1 for t in tasks if not t["experimental"]) == 88
+    assert sum(1 for t in tasks if t["track"] == "general_web") == 174
+    assert sum(1 for t in tasks if t["track"] == "devtools_debug") == 36
+    assert sum(1 for t in tasks if not t["experimental"]) == 118
     assert sum(1 for t in tasks if t["experimental"]) == 92
-    assert sum(1 for t in tasks if t["split"] == "dev") == 138
-    assert sum(1 for t in tasks if t["split"] == "public_seeded") == 42
+    assert sum(1 for t in tasks if t["split"] == "dev") == 161
+    assert sum(1 for t in tasks if t["split"] == "public_seeded") == 49
     assert sum(1 for t in tasks if t["split"] == "blind") == 0
     assert sum(1 for t in tasks if t["seed_policy"] == "commit_hash") == 0
-    assert sum(1 for t in tasks if t["wave"] == "wave_a") == 148
+    assert sum(1 for t in tasks if t["wave"] == "wave_a") == 178
     assert sum(1 for t in tasks if t["wave"] == "wave_b") == 32
 
     suite_counts: dict[str, int] = {}
@@ -326,6 +326,7 @@ def test_v1_catalog_160_tasks_contract_and_profiles() -> None:
         "l1a_vault_flow": 10,
         "l1a_devlab_debug": 12,
         "l1a_boss": 20,
+        "l1a_apex": 30,
         "l1b_webarena": 32,
         "l1c_real_v2": 28,
         "l2a_live_web": 18,
@@ -338,6 +339,7 @@ def test_v1_catalog_160_tasks_contract_and_profiles() -> None:
         "micro",
         "smoke",
         "boss",
+        "apex30",
         "dev",
         "local",
         "core",
@@ -367,8 +369,18 @@ def test_v1_catalog_160_tasks_contract_and_profiles() -> None:
     assert sum(1 for t in boss_tasks if t["track"] == "general_web") == 14
     assert sum(1 for t in boss_tasks if t["track"] == "devtools_debug") == 6
 
+    p_apex = load_profile("apex30")
+    apex_tasks = load_profile_tasks("apex30")
+    assert p_apex["task_count"] == 30 and len(apex_tasks) == 30
+    assert p_apex["zero_external_deps"] is True
+    assert p_apex["experimental"] is False
+    assert sum(1 for t in apex_tasks if t["track"] == "general_web") == 24
+    assert sum(1 for t in apex_tasks if t["track"] == "devtools_debug") == 6
+    assert sum(1 for t in apex_tasks if t["split"] == "dev") == 23
+    assert sum(1 for t in apex_tasks if t["split"] == "public_seeded") == 7
+
     dev_tasks = load_profile_tasks("dev")
-    assert len(dev_tasks) == 70
+    assert len(dev_tasks) == 93
     assert all(t["experimental"] is False and t["split"] == "dev" for t in dev_tasks)
 
     for core_name in ("local", "core", "release"):
@@ -376,10 +388,10 @@ def test_v1_catalog_160_tasks_contract_and_profiles() -> None:
         core_tasks = load_profile_tasks(core_name)
         assert core_prof["experimental"] is False
         assert core_prof["zero_external_deps"] is True
-        assert len(core_tasks) == 88
+        assert len(core_tasks) == 118
         assert all(t["experimental"] is False for t in core_tasks)
-        assert sum(1 for t in core_tasks if t["track"] == "general_web") == 58
-        assert sum(1 for t in core_tasks if t["track"] == "devtools_debug") == 30
+        assert sum(1 for t in core_tasks if t["track"] == "general_web") == 82
+        assert sum(1 for t in core_tasks if t["track"] == "devtools_debug") == 36
 
     exp_prof = load_profile("experimental")
     exp_tasks = load_profile_tasks("experimental")
@@ -388,7 +400,7 @@ def test_v1_catalog_160_tasks_contract_and_profiles() -> None:
     assert all(t["experimental"] is True for t in exp_tasks)
 
     all_tasks = load_profile_tasks("all_with_experimental")
-    assert len(all_tasks) == 180
+    assert len(all_tasks) == 210
 
 
 # ---------------------------------------------------------------------------

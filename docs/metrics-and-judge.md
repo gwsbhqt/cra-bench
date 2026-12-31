@@ -39,7 +39,7 @@ Additional integrity guards:
 
 ### Track A: Unified Pure Grader (`src/cra_bench/scoring/grader.py`) + Static Audit
 
-- **Single authoritative grader**: Both online execution (`pi_driver.py`) and offline regrade (`regrade.py`) call `grade_task()` to evaluate all 88 Phase 1 core local tasks (`l1a_ardia_anchor`, `l1a_cra_ui_hell`, `l1a_xinglan_workspace`, `l1a_vault_flow`, `l1a_devlab_debug`, `l1a_boss`, `l2c_hybrid_dev`).
+- **Single authoritative grader**: Both online execution (`pi_driver.py`) and offline regrade (`regrade.py`) call `grade_task()` to evaluate all 118 Phase 1 core pure-local tasks (`l1a_ardia_anchor`, `l1a_cra_ui_hell`, `l1a_xinglan_workspace`, `l1a_vault_flow`, `l1a_devlab_debug`, `l1a_boss`, `l1a_apex`, `l2c_hybrid_dev`).
 - **Hybrid-Dev integrity**: All 12 `l2c_hybrid_dev` fixtures in `suites/l2c_hybrid/fixtures.py` have spoiler `// BUG:`/`/* BUG: */` comments and giveaway `README.md` titles removed. `grade_task()` requires genuine browser interaction evidence (`browser_interaction_evidence`), rejecting pure local-file bypasses.
 - **Text normalization**: `scoring/normalize.py` applies Unicode NFKC, punctuation canonicalization, whitespace collapse, and keyboard shortcut normalization. Every deterministic check preserves `{check, ok, expected, got, detail}` inside `check_details`.
 - **Note on experimental external suites**: `l1b_webarena`, `l1c_real_v2`, `l2a_live_web`, and `l2b_live_cn` are classified `experimental=True` and excluded from the Phase 1 core leaderboard while their remaining external evaluation issues are addressed. In particular, do not rely on strict JSON-record grading claims for experimental `l1b_webarena` until its evaluator is migrated off substring checks.

@@ -45,7 +45,7 @@ def _load_profile_tasks(
         effective_profile = "all_with_experimental"
         print(
             "Notice: --include-experimental enabled; loading 92 Phase 2 experimental external tasks "
-            "in addition to the 88 Phase 1 core local tasks.",
+            "in addition to the 118 Phase 1 core local tasks.",
             file=sys.stderr,
         )
     elif profile in ("experimental", "all_with_experimental"):
@@ -764,7 +764,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("l0", help="Run L0 no-LLM protocol micro-benchmark")
 
     p_run = sub.add_parser("run", help="Run benchmark profile across contenders")
-    p_run.add_argument("--profile", type=str, default="release", help="Benchmark profile (default: release, 88 local core tasks)")
+    p_run.add_argument("--profile", type=str, default="release", help="Benchmark profile (default: release, 118 local core tasks)")
     p_run.add_argument("--contenders", type=str, default=None)
     p_run.add_argument("--task-ids", type=str, default=None, help="Optional comma-separated task_id filter")
     p_run.add_argument("--harness-mode", choices=["native-parity", "strict-bash"], default=None)
@@ -792,7 +792,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument(
         "--include-experimental",
         action="store_true",
-        help="Opt-in to include the 92 Phase 2 experimental external tasks alongside the 88 local core tasks",
+        help="Opt-in to include the 92 Phase 2 experimental external tasks alongside the 118 local core tasks",
     )
     p_run.add_argument("--no-backpressure", action="store_true", help="Disable host memory backpressure throttling")
     p_run.add_argument("--no-judge", action="store_true", help="Disable Track B LLM Judge for this run")

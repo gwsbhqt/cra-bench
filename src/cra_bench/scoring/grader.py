@@ -4,13 +4,14 @@ Both online execution (``pi_driver.py``) and offline re-grading (``regrade.py``)
 :func:`grade_task` so deterministic Track A grading executes the exact same code path
 from persisted inputs without launching a browser.
 
-Covers all 88 Phase 1 core local tasks:
+Covers all 118 Phase 1 core local tasks:
 - ``l1a_ardia_anchor`` (8, ``control_api``)
 - ``l1a_cra_ui_hell`` (13, ``control_api``)
 - ``l1a_xinglan_workspace`` (13, ``control_api``)
 - ``l1a_vault_flow`` (10, ``control_api``)
 - ``l1a_devlab_debug`` (12, ``control_api``)
 - ``l1a_boss`` (20: 14 ``control_api`` + 6 ``boss_multi_control_api``)
+- ``l1a_apex`` (30, ``control_api``)
 - ``l2c_hybrid_dev`` (12, ``hybrid_bug_diagnosis`` with mandatory browser evidence gate)
 
 Also supports native ``DeterministicVerifier`` check types and Phase 2 experimental
@@ -46,6 +47,7 @@ LOCAL_CORE_SUITES: frozenset[str] = frozenset(
         "l1a_vault_flow",
         "l1a_devlab_debug",
         "l1a_boss",
+        "l1a_apex",
         "l2c_hybrid_dev",
     }
 )
@@ -1006,7 +1008,7 @@ def grade_task(
             timed_out=timed_out,
         )
 
-    # 2. Local control_api & boss_multi_control_api (76 local tasks)
+    # 2. Local control_api & boss_multi_control_api (106 local tasks)
     if ctype in ("control_api", "boss_multi_control_api") or suite in (
         "l1a_ardia_anchor",
         "l1a_cra_ui_hell",
@@ -1014,6 +1016,7 @@ def grade_task(
         "l1a_vault_flow",
         "l1a_devlab_debug",
         "l1a_boss",
+        "l1a_apex",
     ):
         return _grade_local_control_api(
             task,

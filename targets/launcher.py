@@ -1,8 +1,8 @@
-"""Unified target launcher for all 5 Cra Browser Bench local target applications.
+"""Unified target launcher for all 6 Cra Browser Bench local target applications.
 
 Supports:
-- Starting a subset or all 5 local target apps (`ardia_anchor`, `cra_ui_hell`,
-  `xinglan_workspace`, `vault_flow`, `devlab_debug`)
+- Starting a subset or all 6 local target apps (`ardia_anchor`, `cra_ui_hell`,
+  `xinglan_workspace`, `vault_flow`, `devlab_debug`, `apex_arena`)
 - Concurrent instances via `PORT_OFFSET` / `BENCH_PORT_OFFSET` or OS dynamic ports (`dynamic_ports=True`)
 - Direct Control Port `/api/reset` and `/api/check` client methods
 - CLI invocation: `python -m targets.launcher --apps all --dynamic-ports`
@@ -23,6 +23,7 @@ _REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
+from targets.apex_arena.app import ApexArenaApp
 from targets.ardia_anchor.app import ArdiaAnchorApp
 from targets.common.base_server import DualPortTargetApp, TargetEndpoint
 from targets.cra_ui_hell.app import CraUIHellApp
@@ -36,6 +37,7 @@ APP_REGISTRY: dict[str, type[DualPortTargetApp]] = {
     "xinglan_workspace": XingLanWorkspaceApp,
     "vault_flow": VaultFlowApp,
     "devlab_debug": DevLabDebugApp,
+    "apex_arena": ApexArenaApp,
 }
 
 # Canonical prompt URL placeholders injected for multi-app Boss tasks
@@ -45,6 +47,7 @@ APP_URL_PLACEHOLDERS: dict[str, str] = {
     "xinglan_workspace": "{{URL_XINGLAN}}",
     "vault_flow": "{{URL_VAULT}}",
     "devlab_debug": "{{URL_DEVLAB}}",
+    "apex_arena": "{{URL_APEX}}",
 }
 
 

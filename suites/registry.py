@@ -1,15 +1,18 @@
 """Canonical Task Catalog, Validator, and Profile Manager for Cra Browser Bench.
 
-Phase 1 Core Benchmark (`experimental=False`, 88 deterministic local tasks):
-- Track 1 (`general_web`, 58 local tasks):
+Phase 1 Core Benchmark (`experimental=False`, 118 deterministic pure-local tasks; cross-platform
+macOS/Linux/Windows, zero-container, zero-VM, zero-external-network):
+- Track 1 (`general_web`, 82 local tasks):
   - l1a_ardia_anchor      :  8 ( 8 dev, 0 public_seeded) [wave_a, deterministic]
   - l1a_cra_ui_hell       : 13 (10 dev, 3 public_seeded) [wave_a, deterministic]
   - l1a_xinglan_workspace : 13 (10 dev, 3 public_seeded) [wave_a, deterministic]
   - l1a_vault_flow        : 10 ( 8 dev, 2 public_seeded) [wave_a, deterministic]
   - l1a_boss (Track 1)    : 14 (10 dev, 4 public_seeded) [wave_a, deterministic, multi-app & compound UI]
-- Track 2 (`devtools_debug`, 30 local tasks):
+  - l1a_apex (Track 1)    : 24 (18 dev, 6 public_seeded) [wave_a, deterministic, vision/dense-DOM/widgets/horizon]
+- Track 2 (`devtools_debug`, 36 local tasks):
   - l1a_devlab_debug      : 12 (10 dev, 2 public_seeded) [wave_a, deterministic]
   - l1a_boss (Track 2)    :  6 ( 4 dev, 2 public_seeded) [wave_a, deterministic, multi-fault DevTools]
+  - l1a_apex (Track 2)    :  6 ( 5 dev, 1 public_seeded) [wave_a, deterministic, visual/PR/widget/network debug]
   - l2c_hybrid_dev        : 12 (10 dev, 2 public_seeded) [wave_a, hybrid]
 
 Phase 2 Experimental External Suites (`experimental=True`, 92 tasks, opt-in only):
@@ -18,7 +21,7 @@ Phase 2 Experimental External Suites (`experimental=True`, 92 tasks, opt-in only
 - l2a_live_web            : 18 (14 dev, 4 public_seeded) [wave_a, hybrid, TTL snapshot]
 - l2b_live_cn             : 14 (10 dev, 4 public_seeded) [wave_a, hybrid, TTL snapshot]
 
-Totals: 180 tasks = 88 Phase 1 core (`experimental=False`: 70 dev + 18 public_seeded)
+Totals: 210 tasks = 118 Phase 1 core (`experimental=False`: 93 dev + 25 public_seeded)
                   + 92 Phase 2 experimental (`experimental=True`: 68 dev + 24 public_seeded).
 Note: `public_seeded` is a local in-repo held-out split, NOT a cryptographic commit-reveal blind set.
 
@@ -26,10 +29,11 @@ Profiles:
 - micro                 : L0 only (40 protocol micro-benchmarks, 0 LLM tasks)
 - smoke                 : 26 zero-external-dep local tasks covering both tracks
 - boss                  : 20 zero-external-dep Boss-tier compound tasks (14 Track 1 + 6 Track 2)
-- dev                   : 70 Phase 1 core dev tasks + L0
-- local / core / release: 88 Phase 1 core tasks (`experimental=False`) + L0
+- apex30                : 30 zero-external-dep Apex-30 high-discrimination tasks (24 Track 1 + 6 Track 2)
+- dev                   : 93 Phase 1 core dev tasks + L0
+- local / core / release: 118 Phase 1 core tasks (`experimental=False`) + L0
 - experimental          : 92 Phase 2 external tasks (`experimental=True`)
-- all_with_experimental : 180 total tasks (explicit opt-in only) + L0
+- all_with_experimental : 210 total tasks (explicit opt-in only) + L0
 """
 
 from __future__ import annotations
@@ -39,6 +43,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+from suites.l1a_apex.catalog import build_apex_tasks
 from suites.l1a_boss.catalog import build_boss_tasks
 from suites.l1b_webarena.adapter import load_webarena_tasks
 from suites.l1c_real_v2.adapter import EXCLUDED_UPSTREAM_TASKS, load_real_v2_tasks
@@ -57,6 +62,7 @@ CORE_LOCAL_SUITES = frozenset(
         "l1a_vault_flow",
         "l1a_devlab_debug",
         "l1a_boss",
+        "l1a_apex",
         "l2c_hybrid_dev",
     }
 )
@@ -155,7 +161,7 @@ def _task(
 
 
 def build_all_tasks() -> list[dict[str, Any]]:
-    """Deterministically construct the complete 11-suite 180-task catalog."""
+    """Deterministically construct the complete 12-suite 210-task catalog."""
     tasks: list[dict[str, Any]] = []
 
     # ------------------------------------------------------------------
@@ -355,9 +361,14 @@ def build_all_tasks() -> list[dict[str, Any]]:
         )
 
     # ------------------------------------------------------------------
-    # 6. L1-A Boss Suite (14 dev + 6 blind = 20; 14 general_web + 6 devtools_debug) - Wave A
+    # 6. L1-A Boss Suite (14 dev + 6 public_seeded = 20; 14 general_web + 6 devtools_debug) - Wave A
     # ------------------------------------------------------------------
     tasks.extend(build_boss_tasks())
+
+    # ------------------------------------------------------------------
+    # 6b. L1-A Apex-30 Suite (23 dev + 7 public_seeded = 30; 24 general_web + 6 devtools_debug) - Wave A
+    # ------------------------------------------------------------------
+    tasks.extend(build_apex_tasks())
 
     # ------------------------------------------------------------------
     # 7. L1-B WebArena-Verified Hard 3-site (24 dev + 8 blind = 32) - Track 1, Wave B
@@ -483,7 +494,7 @@ def validate_task_spec(task: dict[str, Any]) -> list[str]:
 
 
 def build_profiles(tasks: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
-    """Build standard execution profiles: micro, smoke, boss, dev, local, core, release, experimental, all_with_experimental."""
+    """Build standard execution profiles: micro, smoke, boss, apex30, dev, local, core, release, experimental, all_with_experimental."""
     by_id = {t["task_id"]: t for t in tasks}
 
     # Smoke (26 curated tasks): 100% zero-external-dep local Wave A Dev tasks covering both tracks & all pain points
@@ -529,16 +540,18 @@ def build_profiles(tasks: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
         assert by_id[tid].get("experimental") is False
 
     boss_ids = [t["task_id"] for t in tasks if t["suite"] == "l1a_boss"]
+    apex_ids = [t["task_id"] for t in tasks if t["suite"] == "l1a_apex"]
     core_ids = [t["task_id"] for t in tasks if not t.get("experimental")]
     dev_ids = [t["task_id"] for t in tasks if not t.get("experimental") and t["split"] == "dev"]
     experimental_ids = [t["task_id"] for t in tasks if t.get("experimental")]
     all_ids = [t["task_id"] for t in tasks]
 
     assert len(boss_ids) == 20
-    assert len(core_ids) == 88
-    assert len(dev_ids) == 70
+    assert len(apex_ids) == 30
+    assert len(core_ids) == 118
+    assert len(dev_ids) == 93
     assert len(experimental_ids) == 92
-    assert len(all_ids) == 180
+    assert len(all_ids) == 210
 
     def _track_counts(ids: list[str]) -> dict[str, int]:
         return {
@@ -600,9 +613,21 @@ def build_profiles(tasks: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
             "split_counts": _split_counts(boss_ids),
             "task_ids": boss_ids,
         },
+        "apex30": {
+            "profile": "apex30",
+            "description": "30 pure-local Apex-30 high-discrimination tasks (24 Track 1 general_web + 6 Track 2 devtools_debug; 23 dev + 7 public_seeded held-out) across Vision/Spatial, High-DOM-Density, Widget Hell, and Multi-Tab State Machines.",
+            "l0_enabled": False,
+            "l0_item_count": 0,
+            "zero_external_deps": True,
+            "experimental": False,
+            "task_count": len(apex_ids),
+            "track_counts": _track_counts(apex_ids),
+            "split_counts": _split_counts(apex_ids),
+            "task_ids": apex_ids,
+        },
         "dev": {
             "profile": "dev",
-            "description": "70 Phase 1 core local dev tasks (Track 1: 46, Track 2: 24) + L0.",
+            "description": "93 Phase 1 core pure-local dev tasks (Track 1: 64, Track 2: 29) + L0.",
             "l0_enabled": True,
             "l0_item_count": 40,
             "zero_external_deps": True,
@@ -613,15 +638,15 @@ def build_profiles(tasks: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
         },
         "local": _core_profile(
             "local",
-            "88 Phase 1 core deterministic local tasks (70 dev + 18 public_seeded held-out; Track 1: 58, Track 2: 30) + L0.",
+            "118 Phase 1 core deterministic pure-local tasks (93 dev + 25 public_seeded held-out; Track 1: 82, Track 2: 36) + L0.",
         ),
         "core": _core_profile(
             "core",
-            "88 Phase 1 core deterministic local tasks (70 dev + 18 public_seeded held-out; Track 1: 58, Track 2: 30) + L0.",
+            "118 Phase 1 core deterministic pure-local tasks (93 dev + 25 public_seeded held-out; Track 1: 82, Track 2: 36) + L0.",
         ),
         "release": _core_profile(
             "release",
-            "Phase 1 Core Benchmark release profile: 88 deterministic local tasks (`experimental=False`; 70 dev + 18 public_seeded held-out; Track 1: 58, Track 2: 30) + L0. Excludes Phase 2 experimental external suites.",
+            "Phase 1 Core Benchmark release profile: 118 deterministic pure-local tasks (`experimental=False`; 93 dev + 25 public_seeded held-out; Track 1: 82, Track 2: 36; cross-platform, zero Docker/VM/network) + L0. Excludes Phase 2 experimental external suites.",
         ),
         "experimental": {
             "profile": "experimental",
@@ -637,7 +662,7 @@ def build_profiles(tasks: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
         },
         "all_with_experimental": {
             "profile": "all_with_experimental",
-            "description": "All 180 tasks (88 Phase 1 core + 92 Phase 2 experimental external suites; explicit opt-in only) + L0.",
+            "description": "All 210 tasks (118 Phase 1 core + 92 Phase 2 experimental external suites; explicit opt-in only) + L0.",
             "l0_enabled": True,
             "l0_item_count": 40,
             "zero_external_deps": False,
@@ -661,7 +686,7 @@ def write_catalog_and_profiles() -> dict[str, Any]:
     CATALOG_PATH.write_text(
         json.dumps(
             {
-                "schema_version": "v1.2",
+                "schema_version": "v1.3",
                 "total_tasks": len(tasks),
                 "core_tasks": sum(1 for t in tasks if not t.get("experimental")),
                 "experimental_tasks": sum(1 for t in tasks if t.get("experimental")),

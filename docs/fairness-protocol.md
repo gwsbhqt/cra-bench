@@ -62,8 +62,8 @@ Every contender is driven by a minimal, clean `pi` agent process to prevent ambi
 
 ## 5. Phase Separation, Held-Out Splits & External Experimental Suites
 
-- **Phase 1 Core (88 local tasks, `experimental=False`)**: Default `release`, `core`, and `local` profiles execute only deterministic, zero-external-dependency local suites (70 `dev` + 18 `public_seeded`).
-- **Held-Out Split Honesty**: The `public_seeded` split (18 core + 24 experimental = 42 total) lives in plaintext inside this repository with `seed_policy: "fixed"`. It is a **local held-out split**, not a cryptographic commit-reveal blind set. Unread `commit_hash` metadata has been removed.
+- **Phase 1 Core (118 pure-local tasks, `experimental=False`)**: Default `release`, `core`, and `local` profiles execute only 100% pure-local, cross-platform (macOS / Linux / Windows), zero-container, zero-VM, zero-external-network local suites (93 `dev` + 25 `public_seeded`, including `l1a_apex` 30; no Docker or WebArena required).
+- **Held-Out Split Honesty**: The `public_seeded` split (25 core + 24 experimental = 49 total) lives in plaintext inside this repository with `seed_policy: "fixed"`. It is a **local held-out split**, not a cryptographic commit-reveal blind set. Unread `commit_hash` metadata has been removed.
 - **Phase 2 Experimental Suites (92 tasks, `experimental=True`)**: `l1b_webarena` (32), `l1c_real_v2` (28), `l2a_live_web` (18), and `l2b_live_cn` (14) are opt-in only and excluded from default main leaderboards (`experimental_excluded: true`). Experimental live suites use volatility TTL preflight snapshots (static 6h / dynamic 20m) and `TruthExtractionError` quarantine (`TASK_BROKEN`).
 
 ## 6. Model & Endpoint Externalization

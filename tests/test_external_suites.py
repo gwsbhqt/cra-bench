@@ -571,9 +571,9 @@ def test_external_suites_demoted_to_experimental_in_locked_catalog() -> None:
     assert all(t["experimental"] is True for t in ext_tasks)
 
     release_ids = {t["task_id"] for t in load_profile_tasks("release")}
-    assert len(release_ids) == 88
+    assert len(release_ids) == 118
     assert release_ids.isdisjoint({t["task_id"] for t in ext_tasks})
 
     exp_ids = {t["task_id"] for t in load_profile_tasks("experimental")}
     assert exp_ids == {t["task_id"] for t in ext_tasks}
-    assert len(load_profile_tasks("all_with_experimental")) == 180
+    assert len(load_profile_tasks("all_with_experimental")) == 210

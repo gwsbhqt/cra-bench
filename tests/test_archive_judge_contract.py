@@ -1622,13 +1622,13 @@ def test_pi_driver_tool_shadow_fix_and_crash_isolation_and_cli_profiles(tmp_path
     assert rec.pass_clean is False
     assert rec.infra_error is not None
 
-    # 3. CLI default release profile == 88 local tasks; --include-experimental == 180 tasks
+    # 3. CLI default release profile == 118 local tasks; --include-experimental == 210 tasks
     local_tasks = _load_profile_tasks(REPO_ROOT, "release", include_experimental=False)
-    assert len(local_tasks) == 88
+    assert len(local_tasks) == 118
     assert all(not getattr(t, "experimental", False) for t in local_tasks)
 
     all_tasks = _load_profile_tasks(REPO_ROOT, "release", include_experimental=True)
-    assert len(all_tasks) == 180
+    assert len(all_tasks) == 210
 
     # 4. cra-bench calibrate-judge CLI subcommand end-to-end with predictions JSON
     golden_p = tmp_path / "golden.json"
