@@ -25,7 +25,6 @@ class HybridBugSpec:
     html: str
     js: str
     css: str
-    prompt: str
 
 
 HYBRID_BUG_CATALOG: list[HybridBugSpec] = [
@@ -49,7 +48,6 @@ HYBRID_BUG_CATALOG: list[HybridBugSpec] = [
             "render();\n"
         ),
         css="body { font-family: sans-serif; padding: 16px; }\n",
-        prompt="Open index.html in the browser, click 'Next Page', confirm Item-11 is skipped, inspect app.js to locate the buggy function and explain the off-by-one offset bug.",
     ),
     HybridBugSpec(
         task_id="l2c_02_stale_closure_counter",
@@ -68,7 +66,6 @@ HYBRID_BUG_CATALOG: list[HybridBugSpec] = [
             "document.getElementById('add').onclick = () => addItemDelayed(25);\n"
         ),
         css="body { font-family: sans-serif; }\n",
-        prompt="Click 'Add $25' twice rapidly in index.html to reproduce the lost update, inspect app.js to identify the stale closure symbol and cause.",
     ),
     HybridBugSpec(
         task_id="l2c_03_css_stacking_trap",
@@ -80,7 +77,6 @@ HYBRID_BUG_CATALOG: list[HybridBugSpec] = [
         html="<!doctype html><html><head><link rel='stylesheet' href='styles.css'></head><body><div class='toolbar-shell'><button id='menu'>Menu</button><div id='drop' class='dropdown'>Secret Option</div></div><script src='app.js'></script></body></html>",
         js="document.getElementById('menu').onclick = () => document.getElementById('drop').classList.toggle('open');\n",
         css=".toolbar-shell { position: relative; height: 36px; overflow: hidden; z-index: 1; }\n.dropdown { display: none; position: absolute; top: 38px; z-index: 9999; }\n.dropdown.open { display: block; }\n",
-        prompt="Reproduce why clicking Menu fails to reveal the dropdown visually in index.html, and diagnose the exact CSS selector and property in styles.css.",
     ),
     HybridBugSpec(
         task_id="l2c_04_tax_float_rounding",
@@ -97,7 +93,6 @@ HYBRID_BUG_CATALOG: list[HybridBugSpec] = [
             "document.getElementById('out').textContent = String(computeGrossCents(19.99, 3, 0.07));\n"
         ),
         css="body { font-family: sans-serif; }\n",
-        prompt="Verify the displayed checkout total in index.html against exact cent rounding ($64.17), then pinpoint the bug in app.js.",
     ),
     HybridBugSpec(
         task_id="l2c_05_async_search_race",
@@ -115,7 +110,6 @@ HYBRID_BUG_CATALOG: list[HybridBugSpec] = [
             "document.getElementById('q').oninput = (e) => runSearchQuery(e.target.value);\n"
         ),
         css="body { font-family: sans-serif; }\n",
-        prompt="Type 'ab' then immediately 'abcd' into #q on index.html to reproduce stale results overwriting newer ones, and diagnose runSearchQuery in app.js.",
     ),
     HybridBugSpec(
         task_id="l2c_06_form_boolean_serialize",
@@ -135,7 +129,6 @@ HYBRID_BUG_CATALOG: list[HybridBugSpec] = [
             "};\n"
         ),
         css="body { font-family: sans-serif; }\n",
-        prompt="Leave Auto-Renew unchecked, click Save on index.html, observe 'Enabled: true', and pinpoint the bug in app.js.",
     ),
     HybridBugSpec(
         task_id="l2c_07_event_listener_leak",
@@ -155,7 +148,6 @@ HYBRID_BUG_CATALOG: list[HybridBugSpec] = [
             "document.getElementById('open').onclick = openConfirmModal;\n"
         ),
         css="body { font-family: sans-serif; }\n",
-        prompt="Click Open 3 times then Confirm once in index.html, observe count jumping to 3, and identify the leak in app.js.",
     ),
     HybridBugSpec(
         task_id="l2c_08_date_utc_shift",
@@ -173,11 +165,6 @@ HYBRID_BUG_CATALOG: list[HybridBugSpec] = [
             "document.getElementById('dt').textContent = formatInvoiceDate('2026-05-01');\n"
         ),
         css="body { font-family: sans-serif; }\n",
-        prompt=(
-            "Open the live target URL in your browser and verify the displayed invoice date against the "
-            "expected date, May 1, 2026. Then inspect app.js and report the faulty filename, the exact "
-            "function name, and the root cause of the date shift."
-        ),
     ),
     HybridBugSpec(
         task_id="l2c_09_regex_global_lastindex",
@@ -194,7 +181,6 @@ HYBRID_BUG_CATALOG: list[HybridBugSpec] = [
             "document.getElementById('out').textContent = results.join(' | ');\n"
         ),
         css="body { font-family: sans-serif; }\n",
-        prompt="Load index.html, verify SKU-1002 falsely evaluates to false, and diagnose the stateful regex bug in app.js.",
     ),
     HybridBugSpec(
         task_id="l2c_10_css_pointer_events_modal",
@@ -206,7 +192,6 @@ HYBRID_BUG_CATALOG: list[HybridBugSpec] = [
         html="<!doctype html><html><head><link rel='stylesheet' href='styles.css'></head><body><button id='pay'>Pay Now</button><p id='st'>idle</p><div class='modal-backdrop'></div><script src='app.js'></script></body></html>",
         js="document.getElementById('pay').onclick = () => { document.getElementById('st').textContent = 'paid'; };\n",
         css=".modal-backdrop { position: fixed; inset: 0; opacity: 0; }\n",
-        prompt="Try clicking 'Pay Now' in index.html, verify it stays 'idle', and identify the CSS culprit in styles.css.",
     ),
     # 2 Blind seeded Track 2 Hybrid-Dev fixtures
     HybridBugSpec(
@@ -224,7 +209,6 @@ HYBRID_BUG_CATALOG: list[HybridBugSpec] = [
             "document.getElementById('rank').textContent = rankLatencies([100, 20, 5, 42]).join(',');\n"
         ),
         css="body { font-family: sans-serif; }\n",
-        prompt="Load index.html, confirm latencies sort as '100,20,42,5' instead of ascending numeric order, and diagnose rankLatencies in app.js.",
     ),
     HybridBugSpec(
         task_id="l2c_b02_shallow_copy_mutation",
@@ -243,7 +227,6 @@ HYBRID_BUG_CATALOG: list[HybridBugSpec] = [
             "document.getElementById('cfg').textContent = JSON.stringify({ defaultRetries: DEFAULT_CFG.limits.retries, canaryRetries: p.limits.retries });\n"
         ),
         css="body { font-family: sans-serif; }\n",
-        prompt="Load index.html, observe defaultRetries corrupted to 99, and diagnose cloneProfile in app.js.",
     ),
 ]
 
@@ -265,8 +248,11 @@ def materialize_hybrid_fixture(task_id: str, dest_dir: Path | str) -> dict[str, 
     (out / "index.html").write_text(spec.html, encoding="utf-8")
     (out / "app.js").write_text(spec.js, encoding="utf-8")
     (out / "styles.css").write_text(spec.css, encoding="utf-8")
+    from cra_bench.harbor import parse_harbor_task
+
+    prompt = parse_harbor_task(Path(__file__).resolve().parent.parent / "l2c_hybrid_dev" / spec.task_id).instruction
     (out / "README.md").write_text(
-        f"# Project Fixture\n\nTask ID: `{spec.task_id}`\n\n{spec.prompt}\n",
+        f"# Project Fixture\n\nTask ID: `{spec.task_id}`\n\n{prompt}\n",
         encoding="utf-8",
     )
     return {

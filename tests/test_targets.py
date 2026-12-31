@@ -295,7 +295,6 @@ def test_l2c_date_task_requires_browser_verification_and_diagnosis() -> None:
     prompt = next(task["prompt"] for task in tasks if task["task_id"] == task_id)
     fixture = next(spec for spec in HYBRID_BUG_CATALOG if spec.task_id == task_id)
 
-    assert prompt == fixture.prompt
     assert "target URL" in prompt and "browser" in prompt and "verify" in prompt
     assert "report" in prompt and "filename" in prompt and "app.js" in prompt
     assert "function name" in prompt and "root cause" in prompt
