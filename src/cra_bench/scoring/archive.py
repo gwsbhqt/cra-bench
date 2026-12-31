@@ -308,10 +308,11 @@ def run_sanitize_check(
     repo_root: Path | None = None,
     extra_deny_file: Path | None = None,
     no_runtime_probe: bool = False,
+    checker_path: Path | None = None,
 ) -> tuple[int, dict[str, Any], str]:
     """Execute scripts/check-sanitize.py (including .gz scanning) on target_path."""
     root = (repo_root or repo_root_from_file()).resolve()
-    checker = root / "scripts" / "check-sanitize.py"
+    checker = checker_path.resolve() if checker_path is not None else root / "scripts" / "check-sanitize.py"
     if not checker.is_file():
         raise FileNotFoundError(f"Sanitize checker script not found at {checker}")
 

@@ -6,12 +6,14 @@ import argparse
 import hashlib
 import importlib
 import json
+import re
 import secrets
 import subprocess
 import sys
 import time
+import zlib
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from cra_bench.config import (
     BenchConfig,
@@ -32,6 +34,9 @@ from cra_bench.harness.pool import (
 from cra_bench.harness.ports import PortLeaseManager
 from cra_bench.harness.sandbox import ProcessRegistry
 from cra_bench.models import RunRecord, TaskSpec, repo_root_from_file, utc_now_iso
+
+if TYPE_CHECKING:
+    from cra_bench.site import RunInputSpec
 
 
 def _load_profile_tasks(
@@ -744,6 +749,59 @@ def _cmd_calibrate_judge(args: argparse.Namespace, config: BenchConfig, repo_roo
     return 0 if report["gates"]["passed"] else 1
 
 
+def _site_run_specs(args: argparse.Namespace) -> list[RunInputSpec]:
+    from cra_bench.site import RunInputSpec
+    from cra_bench.site.inputs import utc_timestamp
+
+    inputs: list[dict[str, str]] = [{} for _ in args.run]
+    for field in ("label", "version", "timestamp", "git_sha"):
+        option = "--" + field.replace("_", "-")
+        for override in getattr(args, field):
+            index, separator, value = override.partition("=")
+            if not separator or not re.fullmatch(r"[0-9]+", index) or not value.strip():
+                raise ValueError(f"{option} expects N=VALUE with a positive 1-based --run index")
+            position = int(index)
+            if not 1 <= position <= len(inputs):
+                raise ValueError(f"{option} index {position} does not select an explicit --run")
+            fields = inputs[position - 1]
+            if field in fields:
+                raise ValueError(f"Duplicate {option} override for --run {position}")
+            if field == "timestamp" and (
+                not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?(?:[Zz]|\+00:00)", value)
+                or utc_timestamp(value.upper()) is None
+            ):
+                raise ValueError(f"{option} expects a UTC RFC 3339 timestamp (e.g. 2026-01-01T00:00:00Z)")
+            if field == "git_sha" and not re.fullmatch(r"[0-9a-fA-F]+", value):
+                raise ValueError(f"{option} expects a hexadecimal commit SHA")
+            fields[field] = value.upper() if field == "timestamp" else value
+    return [RunInputSpec(source, **fields) for source, fields in zip(args.run, inputs)]
+
+
+def _cmd_build_site(args: argparse.Namespace, config: BenchConfig, repo_root: Path) -> int:
+    from cra_bench.scoring.archive import ArchiveIntegrityError, PublishGateError
+    from cra_bench.site import build_site
+
+    try:
+        summary = build_site(
+            args.out_dir,
+            repo_root=repo_root,
+            runs=_site_run_specs(args),
+            config=config,
+            extra_deny_file=args.extra_deny_file,
+            preview=args.preview,
+            overwrite=args.overwrite,
+        )
+    except (ArchiveIntegrityError, PublishGateError, OSError, EOFError, UnicodeError, json.JSONDecodeError, zlib.error) as exc:
+        print(f"build-site: {exc}", file=sys.stderr)
+        return 1
+    except ValueError as exc:
+        print(f"build-site: {exc}", file=sys.stderr)
+        return 2
+
+    print(json.dumps(summary, indent=2))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="cra-bench",
@@ -859,6 +917,23 @@ def build_parser() -> argparse.ArgumentParser:
     p_par.add_argument("--baseline", required=True, help="1-worker runs_verified.jsonl")
     p_par.add_argument("--concurrent", required=True, help="N-worker runs_verified.jsonl")
 
+    p_site = sub.add_parser("build-site", help="Build a sanitized static benchmark results site")
+    p_site.add_argument("--out-dir", required=True, type=Path, help="Destination static site directory")
+    p_site.add_argument("--run", action="append", default=[], metavar="PATH_OR_ID",
+                        help="Local batch, published archive, or ID under runs/ or results/ (repeatable; default: published index)")
+    p_site.add_argument("--label", action="append", default=[], metavar="N=TEXT",
+                        help="Display label for the Nth --run (1-based and repeatable)")
+    p_site.add_argument("--version", action="append", default=[], metavar="N=TEXT",
+                        help="Display version for the Nth --run (repeatable)")
+    p_site.add_argument("--timestamp", action="append", default=[], metavar="N=RFC3339",
+                        help="UTC timestamp for the Nth --run (repeatable)")
+    p_site.add_argument("--git-sha", action="append", default=[], metavar="N=HEX",
+                        help="Commit SHA for the Nth --run (repeatable)")
+    p_site.add_argument("--extra-deny-file", type=str, default=None, help="Optional extra deny-list file for the sanitize gate")
+    p_site.add_argument("--preview", action="store_true",
+                        help="Allow open P0 or blocking judge verdicts; still check integrity and sanitization, and emit noindex")
+    p_site.add_argument("--overwrite", action="store_true", help="Atomically replace the output directory only after all checks pass")
+
     sub.add_parser("gc", help="Reap orphaned process groups under sandbox root")
     return parser
 
@@ -868,7 +943,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
 
     # Pass through arbitrary flags (e.g. `--contenders ...`) cleanly for `cra-bench l0 ...`
-    if "l0" in raw_argv:
+    if "l0" in raw_argv and "build-site" not in raw_argv[:raw_argv.index("l0")]:
         l0_idx = raw_argv.index("l0")
         head_argv = raw_argv[: l0_idx + 1]
         l0_tail = raw_argv[l0_idx + 1 :]
@@ -899,6 +974,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_calibrate_judge(args, config, repo_root)
     if args.command == "aggregate":
         return _cmd_aggregate(args, config)
+    if args.command == "build-site":
+        return _cmd_build_site(args, config, repo_root)
     if args.command == "check-parity":
         return _cmd_check_parity(args)
     if args.command == "gc":

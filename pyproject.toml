@@ -29,6 +29,11 @@ cra-bench = "cra_bench.cli:main"
 [tool.hatch.build.targets.wheel]
 packages = ["src/cra_bench"]
 
+[tool.hatch.build.targets.wheel.force-include]
+"scripts/check-sanitize.py" = "cra_bench/site/_resources/check-sanitize.py"
+"suites/tasks_locked.json" = "cra_bench/site/_resources/tasks_locked.json"
+"suites/profiles/release.json" = "cra_bench/site/_resources/release.json"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src", "."]

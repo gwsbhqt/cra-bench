@@ -28,6 +28,8 @@ npm-debug.log*
 
 # Benchmark runtime outputs and scratch artifacts
 runs/
+/site/
+/results-site/
 reviews/
 .tools/
 .cache/

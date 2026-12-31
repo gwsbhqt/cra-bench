@@ -78,6 +78,12 @@ docker compose -f docker/docker-compose.webarena.yml up -d
 .venv/bin/cra-bench calibrate-judge --golden path/to/private_golden.json
 ```
 
+- Build a static benchmark results site from a local batch or published archive. See the [site build and deployment guide](docs/build-site.md).
+
+  ```bash
+  cra-bench build-site --run results/core_v1 --out-dir site --overwrite
+  ```
+
 ## Configuration & Privacy
 
 All model endpoints, credentials, and machine-specific binary overrides live exclusively in gitignored local files (`bench.local.yaml`, `.env.local`) or `BENCH_*` environment variables. Public reports render only the configured `model_display_name`.
