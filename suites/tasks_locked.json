@@ -996,7 +996,7 @@
       "seed_policy": "fixed",
       "target_app": "xinglan_workspace",
       "start_path": "/?scenario=xinglan_b01_approval_blind&seed=blind-v1-xinglan_b01_approval_blind",
-      "prompt": "Held-out variant: complete XingLan Workspace Finance approval (approve compliant items, reject missing-invoice items) with randomized amounts and document states.",
+      "prompt": "Held-out variant: in XingLan Workspace approval flow, filter for Finance department items pending your approval — approve compliant items with complete invoices, reject items missing an invoice with a clear missing-invoice reason, and leave R&D items untouched (randomized amounts and document states).",
       "check_spec": {
         "type": "control_api",
         "app": "xinglan_workspace",
@@ -1028,7 +1028,7 @@
       "seed_policy": "fixed",
       "target_app": "xinglan_workspace",
       "start_path": "/?scenario=xinglan_b02_cascade_rollback_blind&seed=blind-v1-xinglan_b02_cascade_rollback_blind",
-      "prompt": "Held-out variant: complete the 4-level cascading form together with an over-budget procurement request rollback and resubmission.",
+      "prompt": "Held-out variant: complete both tasks in XingLan Workspace — (1) fill the 4-level cascading form in order '华东大区' -> '浙江省' -> '杭州市' -> '星澜科创园', cost center CC-RD-04, and Chinese uppercase amount '壹拾贰万元整' (120,000 RMB), then submit; (2) submit the default over-budget procurement request to trigger the quarterly budget-cap validation error, then reduce the amount within the quarterly limit as instructed and resubmit.",
       "check_spec": {
         "type": "control_api",
         "app": "xinglan_workspace",

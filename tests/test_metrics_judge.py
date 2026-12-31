@@ -2289,8 +2289,19 @@ def test_ten_contender_mode_column_and_browser_use_repl_evidence() -> None:
     assert "BH_HOME" not in anon
 
 
+def test_allow_source_inspect_exempts_readonly_scenario_and_js_curl() -> None:
+    auditor = ThreeColorAuditor()
+    events = [
+        {"step": 1, "tool": "bash", "command": 'curl -s "http://127.0.0.1:55555/?scenario=boss_14_multifile_source_live_debug&seed=dev-v1" | head -c 4000'},
+        {"step": 2, "tool": "bash", "command": 'for f in store pricing ui; do curl -s http://127.0.0.1:55555/assets/$f.js; done'},
+    ]
+    res_allowed = auditor.audit(events, allowed_capabilities={"allow_source_inspect": True})
+    assert res_allowed.tier == "green", res_allowed.findings
+    assert "allow_source_inspect" in res_allowed.green_exemptions
 
+    res_denied = auditor.audit(events, allowed_capabilities={"allow_source_inspect": False})
+    assert res_denied.tier == "red"
 
-
-
-
+    mutating = [{"step": 1, "tool": "bash", "command": 'curl -s -X POST "http://127.0.0.1:55555/api/submit?scenario=boss_14" -d "{}"'}]
+    res_mut = auditor.audit(mutating, allowed_capabilities={"allow_source_inspect": True})
+    assert res_mut.tier == "red"

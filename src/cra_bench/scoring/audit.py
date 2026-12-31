@@ -185,7 +185,7 @@ _SHELL_HTTP_MUTATING_RE = re.compile(
     re.IGNORECASE,
 )
 _STATIC_SOURCE_ASSET_RE = re.compile(
-    r"https?://[^\s'\"`]+(?:\.(?:js|mjs|css|html?|map)|[?&]scenario=)(?:[?#\s'\"`]|$)",
+    r"https?://[^\s'\"`|;]+(?:\.(?:js|mjs|css|html?|map)(?:[?#\s'\"`|;]|$)|[?&]scenario=[^\s'\"`|;]+)",
     re.IGNORECASE,
 )
 
