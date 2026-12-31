@@ -669,7 +669,7 @@ class RuntimeSanitizer:
                 key_lower = key_str.lower()
                 if key_lower in SENSITIVE_DICT_KEYS and isinstance(v, str) and v.strip():
                     if v.strip().startswith(_SAFE_PLACEHOLDER_PREFIXES) or (
-                        key_lower == "secret_key" and re.fullmatch(r"VAULT-\d{3,6}", v.strip())
+                        key_lower == "secret_key" and re.fullmatch(r"(?:VAULT|SHD)-\d{3,6}", v.strip())
                     ):
                         clean[key_str] = v
                     else:

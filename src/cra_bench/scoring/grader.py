@@ -315,7 +315,7 @@ def _evaluate_raw_local_app_state(
         and isinstance(merged.get("shadow_submission"), dict)
         and merged["shadow_submission"].get("secret_key") == "<REDACTED>"
     ):
-        expected_key = (inst.state.get("expected") or {}).get("secret_key")
+        expected_key = ((getattr(inst, "expected", None) or {}).get(scenario) or {}).get("secret_key")
         if expected_key:
             merged["shadow_submission"]["secret_key"] = expected_key
     return inst.evaluate_scenario(scenario)
