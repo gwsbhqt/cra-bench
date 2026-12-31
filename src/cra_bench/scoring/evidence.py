@@ -22,6 +22,8 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from collections import defaultdict, deque
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -51,6 +53,7 @@ CODE_EXEC_CATEGORIES: dict[str, tuple[str, str]] = {
     "browser_repl": ("CODE_EXEC", "js"),
     "browser_exec": ("CODE_EXEC", "python"),
     "browser_run_code": ("CODE_EXEC", "js"),
+    "browser_run_code_unsafe": ("CODE_EXEC", "js"),
     "ardia_repl": ("CODE_EXEC", "js"),
 }
 
@@ -282,6 +285,55 @@ def reconstruct_monotonic_timeline(
         unified.append(entry)
 
     return unified
+
+
+def attach_raw_tool_outputs(
+    trace: list[dict[str, Any]],
+    records: list[dict[str, Any]],
+    *,
+    sanitize_args: Callable[[Any], Any] | None = None,
+) -> list[dict[str, Any]]:
+    """Join raw results onto the matching trace calls without changing trace order."""
+    def signature(tool: Any, args: Any) -> tuple[str, str]:
+        return _normalize_tool_key(str(tool or "")), json.dumps(args or {}, sort_keys=True)
+
+    results = {
+        rec["tool_call_id"]: rec
+        for rec in records
+        if rec.get("type") == "tool_result" and rec.get("tool_call_id")
+    }
+    outputs: dict[tuple[str, str], deque[str]] = defaultdict(deque)
+    for rec in records:
+        if rec.get("type") != "tool_call":
+            continue
+        result = results.get(rec.get("tool_call_id"), {})
+        output = "" if result.get("is_error") else tool_output_text(result.get("content"))
+        outputs[signature(rec.get("tool_name"), rec.get("arguments"))].append(output)
+
+    enriched = []
+    for event in trace:
+        tool = event.get("tool_name") or event.get("tool") or event.get("name")
+        args = event.get("args") or event.get("args_summary") or event.get("arguments") or event.get("input")
+        queue = outputs.get(signature(tool, sanitize_args(args) if sanitize_args else args))
+        output = queue.popleft() if queue else ""
+        enriched.append({**event, "output": output} if output and event.get("ok") is not False else event)
+    return enriched
+
+
+def tool_output_text(output: Any) -> str:
+    """Extract text from a tool result without including image or other binary blocks."""
+    if isinstance(output, str):
+        return output
+    if isinstance(output, dict):
+        if "content" in output:
+            return tool_output_text(output["content"])
+        if output.get("type", "text") == "text":
+            text = output.get("text") or output.get("stdout")
+            if isinstance(text, str):
+                return text
+    if isinstance(output, list):
+        return "\n".join(text for block in output if (text := tool_output_text(block)))
+    return ""
 
 
 def _normalize_tool_key(raw_name: str) -> str:
@@ -589,16 +641,13 @@ class EvidenceBundler:
                 }
                 if ms is not None:
                     step_entry["ms"] = int(ms)
+                if _normalize_tool_key(raw_tool) in {"browser_run_code", "browser_run_code_unsafe"}:
+                    if (output := tool_output_text(call.get("output"))):
+                        step_entry["output"] = _head_tail_clip(anonymize_code_block(output), 1000)
+                    if not ok and call.get("error"):
+                        step_entry["error"] = sanitize_blind_text(str(call["error"]))[:160]
                 raw_steps.append(step_entry)
-                highlighted_code.append(
-                    {
-                        "step": step,
-                        "verb": code_verb,
-                        "lang": lang or "text",
-                        "code": code_body,
-                        "ok": ok,
-                    }
-                )
+                highlighted_code.append({key: value for key, value in step_entry.items() if key != "ms"})
             else:
                 verb, _ = _map_to_abstract_verb(raw_tool, args)
                 step_entry = {
@@ -795,12 +844,15 @@ class EvidenceBundler:
         for entry in bundle.normalized_trajectory:
             if entry["verb"] in ("CODE_EXEC", "SHELL") and "code" in entry:
                 entry["code"] = f"[see highlighted_code_blocks step={entry['step']}]"
+                entry.pop("output", None)
         # Clip individual highlighted blocks proportionally if still over ceiling
         est = estimate_tokens(bundle.to_dict())
         if est > self.max_tokens and bundle.highlighted_code_blocks:
             per_block = max(300, int((self.max_tokens * 2.5) / len(bundle.highlighted_code_blocks)))
             for blk in bundle.highlighted_code_blocks:
                 blk["code"] = _compress_huge_code(blk["code"], max_chars=per_block)
+                if "output" in blk:
+                    blk["output"] = _head_tail_clip(blk["output"], per_block // 2)
             est = estimate_tokens(bundle.to_dict())
 
         bundle.estimated_tokens = est

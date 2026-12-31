@@ -27,7 +27,7 @@ from cra_bench.harness.pi_driver import (
 from cra_bench.models import repo_root_from_file
 from cra_bench.scoring.aggregate import write_ssot_reports
 from cra_bench.scoring.audit import ThreeColorAuditor, combine_verdict
-from cra_bench.scoring.evidence import EvidenceBundler
+from cra_bench.scoring.evidence import EvidenceBundler, attach_raw_tool_outputs
 from cra_bench.scoring.grader import grade_task
 from cra_bench.scoring.llm_judge import (
     HttpPostFn,
@@ -135,9 +135,8 @@ def _resolve_run_artifact(
     return None
 
 
-def _reconstruct_tool_calls_from_raw_io(raw_io_path: Path) -> tuple[list[dict[str, Any]], str]:
-    """Reconstruct normalized tool call trace and final assistant text from raw_llm_io.jsonl.gz."""
-    records = _read_jsonl_any(raw_io_path)
+def _reconstruct_tool_calls_from_raw_io(records: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], str]:
+    """Reconstruct normalized tool calls and final assistant text from raw records."""
     calls_by_id: dict[str, dict[str, Any]] = {}
     ordered_calls: list[dict[str, Any]] = []
     final_text = ""
@@ -168,7 +167,7 @@ def _reconstruct_tool_calls_from_raw_io(raw_io_path: Path) -> tuple[list[dict[st
                 "args": args,
                 "args_summary": args,
                 "code_source": code_src,
-                "ok": True,
+                "ok": False,
                 "error": None,
                 "duration_ms": 0.0,
             }
@@ -200,16 +199,14 @@ def _load_tool_calls_and_text(
     trace_file = _resolve_run_artifact(rec, batch_dir, "trace_path", "trace.jsonl")
     raw_io_file = _resolve_run_artifact(rec, batch_dir, "raw_llm_io_path", "raw_llm_io.jsonl.gz")
 
-    raw_calls: list[dict[str, Any]] = []
-    final_text = ""
-    if raw_io_file is not None:
-        raw_calls, final_text = _reconstruct_tool_calls_from_raw_io(raw_io_file)
+    records = _read_jsonl_any(raw_io_file) if raw_io_file is not None else []
+    raw_calls, final_text = _reconstruct_tool_calls_from_raw_io(records)
 
     trace_calls: list[dict[str, Any]] = []
     if trace_file is not None and trace_file.suffix.lower() != ".gz":
         trace_calls = _read_jsonl_any(trace_file)
 
-    tool_calls = trace_calls if trace_calls else raw_calls
+    tool_calls = attach_raw_tool_outputs(trace_calls or raw_calls, records)
     if not final_text and isinstance(grading_trace, dict):
         if grading_trace.get("final_text"):
             final_text = str(grading_trace["final_text"])

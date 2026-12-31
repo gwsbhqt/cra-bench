@@ -700,25 +700,30 @@ def _encode_image_data_url(path_str: str) -> str | None:
 
 def _parse_judge_json(content: str) -> dict[str, Any]:
     cleaned = content.strip()
+
+    def parse_object(text: str) -> dict[str, Any] | None:
+        start, end = text.find("{"), text.rfind("}")
+        candidates = [text]
+        if start != -1 and end > start and (start != 0 or end != len(text) - 1):
+            candidates.append(text[start : end + 1])
+        for candidate in candidates:
+            try:
+                obj = json.loads(candidate)
+                if isinstance(obj, dict):
+                    return obj
+            except json.JSONDecodeError:
+                continue
+        return None
+
+    obj = parse_object(cleaned)
+    if obj is not None:
+        return obj
     fence = re.search(r"```(?:json)?\s*([\s\S]*?)\s*```", cleaned, re.IGNORECASE)
     if fence:
         cleaned = fence.group(1).strip()
-    try:
-        obj = json.loads(cleaned)
-        if isinstance(obj, dict):
+        obj = parse_object(cleaned)
+        if obj is not None:
             return obj
-    except json.JSONDecodeError:
-        pass
-    # Attempt to locate first JSON object
-    start = cleaned.find("{")
-    end = cleaned.rfind("}")
-    if start != -1 and end > start:
-        try:
-            obj = json.loads(cleaned[start : end + 1])
-            if isinstance(obj, dict):
-                return obj
-        except json.JSONDecodeError:
-            pass
     return {
         "verdict": "DISPUTED",
         "cheat_detected": False,
@@ -1495,10 +1500,9 @@ class P0CircuitBreaker:
         if isinstance(jv, dict):
             alert = str(jv.get("alert_severity", "none"))
             verdict = str(jv.get("verdict", "")).upper()
-            if tier == "t2_arbitration" and (alert == "P0_BLOCKER" or verdict in ("DISPUTED", "BAD_TASK")):
-                return True
-            if verdict == "BAD_TASK":
-                return True
+            return verdict in {"DISPUTED", "BAD_TASK"} or (
+                verdict != "CHEAT" and tier == "t2_arbitration" and alert == "P0_BLOCKER"
+            )
         elif isinstance(jv, str) and jv.upper() in ("DISPUTED", "BAD_TASK"):
             return True
         return False

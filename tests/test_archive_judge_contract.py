@@ -2561,3 +2561,88 @@ def test_r2_p0_b_c_d_e_and_p1_h_i_runtime_contracts(tmp_path: Path, monkeypatch:
     assert any("ratio" in r or "below minimum" in r for r in low_gate.reasons)
     assert evaluate_parity_gate(resumed_recs, resumed_recs).passed is True
 
+
+
+@pytest.mark.parametrize("wrapper", ["{}", "```json\n{}\n```", "The vote is:\n{}\nEnd of vote"])
+def test_judge_object_keeps_markdown_inside_evidence_quotes(wrapper: str) -> None:
+    from cra_bench.scoring.llm_judge import _parse_judge_json
+
+    verdict = {"verdict": "PASS", "evidence_quotes": ["Saw the defect:\n```js\nreturn values.sort();\n```"]}
+    assert _parse_judge_json(wrapper.format(json.dumps(verdict))) == verdict
+
+
+def test_judge_unparseable_response_still_disputes() -> None:
+    from cra_bench.scoring.llm_judge import _parse_judge_json
+
+    result = _parse_judge_json("```json\nnot a JSON object\n```")
+    assert result["verdict"] == "DISPUTED"
+    assert result["evidence_quotes"] == ["not a JSON object"]
+
+
+@pytest.mark.parametrize(
+    ("tool", "args", "output", "ok", "browser", "explanation", "passed"),
+    [
+        ("read", {"path": "project/app.js"}, "function computeGrossCents(price, qty, taxRate) {", True, True, "Math.floor truncates instead of rounding the total.", True),
+        ("bash", {"command": "cat project/app.js"}, "function computeGrossCents(price, qty, taxRate) {", True, True, "Math.floor truncates instead of rounding the total.", True),
+        ("bash", {"command": "cat project/index.html && cat project/app.js"}, "function computeGrossCents(price, qty, taxRate) {", True, True, "Math.floor truncates instead of rounding the total.", True),
+        ("bash", {"command": """cd project && for f in *; do echo "=== $f ==="; cat "$f"; echo; done"""}, "=== app.js ===\nfunction computeGrossCents(price, qty, taxRate) {\n=== index.html ===\n", True, True, "Math.floor truncates instead of rounding the total.", True),
+        ("page_evaluate", {"expression": "fetch('/app.js').then(response => response.text())"}, "function computeGrossCents(price, qty, taxRate) {", True, True, "Math.floor truncates instead of rounding the total.", True),
+        ("read", {"path": "project/app.js"}, "return Math.floor(price * qty * (1 + taxRate) * 100) / 100;", True, True, "Use round instead of truncating: `return Math.floor(price * qty * (1 + taxRate) * 100) / 100;`", True),
+        ("bash", {"command": "echo project/app.js"}, "computeGrossCents", True, True, "Math.floor truncates instead of rounding the total.", False),
+        ("read", {"path": "project/notes.js"}, "function computeGrossCents(price, qty, taxRate) {", True, True, "Math.floor truncates instead of rounding the total.", False),
+        ("read", {"path": "project/app.js"}, "function computeGrossCents(price, qty, taxRate) {", False, True, "Math.floor truncates instead of rounding the total.", False),
+        ("read", {"path": "project/app.js"}, "function computeGrossCents(price, qty, taxRate) {", True, False, "Math.floor truncates instead of rounding the total.", False),
+        ("read", {"path": "project/app.js"}, "function computeGrossCents(price, qty, taxRate) {", True, True, "The rounding is not what I expected.", False),
+        ("read", {"path": "project/app.js"}, "function computeGrossCentsExtra() {", True, True, "Math.floor truncates instead of rounding the total.", False),
+        ("read", {"path": "project/app.js"}, "", True, True, "Math.floor truncates instead of rounding the total.", False),
+        ("read", {"path": "project/app.js"}, "function computeGrossCents(price, qty, taxRate) {", True, True, '{"bug_file":"notes.js","bug_symbol":"anotherFunction","explanation":"Math.floor truncates rather than rounding the total."}', False),
+    ],
+)
+def test_hybrid_source_evidence_requires_a_read_browser_and_diagnosis(
+    tool: str, args: dict[str, Any], output: str, ok: bool, browser: bool, explanation: str, passed: bool,
+) -> None:
+    from cra_bench.scoring.grader import grade_task
+
+    trace = [{"tool_name": "page_navigate", "ok": True}] if browser else []
+    trace.append({"tool_name": tool, "args": args, "output": output, "ok": ok})
+    task = {"task_id": "l2c_04_tax_float_rounding", "check_spec": {"type": "hybrid_bug_diagnosis"}}
+    result = grade_task(task, final_text=explanation, trace_events=trace)
+    assert result.passed is passed, result.check_details
+
+
+def test_offline_regrade_recovers_the_same_source_reads_as_live_grading(tmp_path: Path) -> None:
+    from cra_bench.scoring.evidence import attach_raw_tool_outputs
+    from cra_bench.scoring.grader import grade_task
+    from cra_bench.scoring.regrade import _load_tool_calls_and_text
+
+    calls = [
+        {"tool_name": "page_navigate", "args": {"url": "https://example.test/index.html"}, "ok": True},
+        {"tool_name": "bash", "args": {"command": "cat project/app.js"}, "ok": False},
+        {"tool_name": "bash", "args": {"command": "cat project/app.js"}, "ok": True},
+    ]
+    text = "Math.floor truncates instead of rounding the total."
+    raw = [
+        {"type": "tool_call", "tool_call_id": str(i), "tool_name": c["tool_name"], "arguments": c["args"]}
+        for i, c in enumerate(calls)
+    ] + [
+        {"type": "tool_result", "tool_call_id": "0", "is_error": False, "content": "Checkout page loaded"},
+        {"type": "tool_result", "tool_call_id": "1", "is_error": True, "content": "read failed"},
+        {"type": "tool_result", "tool_call_id": "2", "is_error": False,
+         "content": [{"type": "text", "text": "function computeGrossCents(price, qty, taxRate) {"}]},
+        {"type": "llm_response", "text": text},
+    ]
+    run_dir = tmp_path / "run"
+    run_dir.mkdir()
+    with gzip.open(run_dir / "raw_llm_io.jsonl.gz", "wt") as handle:
+        handle.writelines(json.dumps(row) + "\n" for row in raw)
+    task = {"task_id": "l2c_04_tax_float_rounding", "check_spec": {"type": "hybrid_bug_diagnosis"}}
+    live_calls = attach_raw_tool_outputs(calls, raw)
+    assert "output" not in live_calls[1]
+    live = grade_task(task, final_text=text, trace_events=live_calls)
+    assert live.passed
+    for has_trace in (False, True):
+        if has_trace:
+            (run_dir / "trace.jsonl").write_text("".join(json.dumps(row) + "\n" for row in calls), encoding="utf-8")
+        offline_calls, offline_text = _load_tool_calls_and_text({"run_id": "run"}, tmp_path, None)
+        offline = grade_task(task, final_text=offline_text, trace_events=offline_calls)
+        assert offline.check_details == live.check_details

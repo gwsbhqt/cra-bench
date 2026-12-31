@@ -25,9 +25,12 @@ import copy
 import json
 import math
 import re
+import shlex
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
+from cra_bench.scoring.evidence import tool_output_text
 from cra_bench.scoring.normalize import normalize_text
 from cra_bench.scoring.verifier import (
     DeterministicVerifier,
@@ -588,6 +591,79 @@ def _grade_local_control_api(
     return _finalize_verification(check_details, timed_out=timed_out)
 
 
+def _hybrid_file_path(path: str, bug_file: str) -> bool:
+    candidate = Path(path)
+    return candidate.name == bug_file and (candidate.parent == Path(".") or candidate.parent.name == "project")
+
+
+def _hybrid_source_reads(
+    trace_events: list[dict[str, Any]] | None,
+    bug_file: str,
+) -> list[tuple[str, bool]]:
+    """Return outputs of explicit source reads and whether they may mix files."""
+    reads = []
+    for event in trace_events or []:
+        if event.get("ok") is False or event.get("is_error") or event.get("error"):
+            continue
+        tool = _normalize_tool_name(str(event.get("tool_name") or event.get("tool") or event.get("name") or ""))
+        args = event.get("args") or event.get("args_summary") or event.get("arguments") or event.get("input") or {}
+        args = args if isinstance(args, dict) else {}
+        output = tool_output_text(event.get("output") or event.get("result") or event.get("content"))
+        if not output and event.get("ok") is not True:
+            continue
+        if tool in {"read", "read_file"}:
+            path = str(args.get("path") or args.get("file_path") or args.get("file") or "")
+            if _hybrid_file_path(path, bug_file):
+                reads.append((output, False))
+        elif tool in {"bash", "shell", "exec_command", "run_command", "terminal"}:
+            command = _extract_shell_command(event)
+            try:
+                lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
+                lexer.whitespace_split = True
+                lexer.commenters = ""
+                tokens = list(lexer)
+            except ValueError:
+                continue
+            segments: list[list[str]] = [[]]
+            for token in tokens:
+                if token in {"&&", "||", ";", "|"}:
+                    segments.append([])
+                else:
+                    segments[-1].append(token)
+            for segment in segments:
+                if (
+                    segment
+                    and segment[0] in {"cat", "head", "tail", "sed", "nl", "bat"}
+                    and (segment[0] != "sed" or ("-n" in segment and "-i" not in segment))
+                    and not {">", ">>"}.intersection(segment)
+                    and any(_hybrid_file_path(arg, bug_file) for arg in segment[1:])
+                ):
+                    reads.append((output, len(segments) != 1 or segment != ["cat", segment[-1]]))
+                    break
+            else:
+                # A per-file output header binds the source to its file in a directory dump.
+                if re.search(r'''\bcat\s+['"]?\$\w+['"]?\s*(?:;|\n)''', command):
+                    block = re.search(
+                        rf"^=== {re.escape(bug_file)} ===[ \t]*\n(.*?)(?=^=== |\Z)", output, re.MULTILINE | re.DOTALL
+                    )
+                    if block:
+                        reads.append((block[1], True))
+        elif _is_browser_interaction_event(event) and output:
+            # A source URL in a page or network listing is not a read of its body.
+            url = args.get("url") or args.get("href") or ""
+            command = _extract_shell_command(event) or str(args.get("expression") or args.get("function") or "")
+            if tool in {"page_navigate", "browser_navigate", "navigate_page", "browser_open"}:
+                try:
+                    path = urlsplit(str(url)).path
+                except ValueError:
+                    continue
+                if Path(path).name == bug_file:
+                    reads.append((output, True))
+            elif re.search(rf"\bfetch\s*\(\s*['\"][^'\"\s]*\b{re.escape(bug_file)}(?:[?#][^'\"]*)?['\"]", command):
+                reads.append((output, True))
+    return reads
+
+
 def _grade_hybrid_debug(
     task: dict[str, Any],
     *,
@@ -650,6 +726,31 @@ def _grade_hybrid_debug(
     kw_hits = list(diag.get("keyword_hits") or [])
     kw_ok = len(kw_hits) >= 2 and len(cleaned_expl) >= 15
 
+    file_from_trace = symbol_from_trace = False
+    if browser_check["ok"] and kw_ok and (not file_ok or not symbol_ok):
+        symbol = re.compile(rf"(?<![\w$]){re.escape(spec.bug_symbol)}(?![\w$])")
+        source = spec.css if spec.bug_file.endswith(".css") else spec.js
+        source_lines = {line.strip() for line in source.splitlines() if len(line.strip()) >= 15}
+        for output, may_mix_files in _hybrid_source_reads(trace_events, spec.bug_file):
+            source_matches = {line for line in source_lines if line in output}
+            if may_mix_files and not source_matches:
+                continue
+            if not file_ok and not str(submission.get("bug_file") or "").strip():
+                file_from_trace = file_ok = True
+                submission["bug_file"] = spec.bug_file
+            if not symbol_ok and not str(submission.get("bug_symbol") or "").strip():
+                symbol_found = (
+                    any(symbol.search(line) for line in source_matches)
+                    if may_mix_files else bool(symbol.search(output))
+                )
+                line_found = any(
+                    line in text and any(kw.lower() in line.lower() for kw in kw_hits)
+                    for line in source_matches
+                )
+                if symbol_found or line_found:
+                    symbol_from_trace = symbol_ok = True
+                    submission["bug_symbol"] = spec.bug_symbol
+
     check_details: list[dict[str, Any]] = [
         browser_check,
         {
@@ -657,14 +758,20 @@ def _grade_hybrid_debug(
             "ok": file_ok,
             "expected": spec.bug_file,
             "got": submission.get("bug_file", ""),
-            "detail": "matched" if file_ok else f"missing expected bug_file '{spec.bug_file}'",
+            "detail": (
+                "matched from source-read evidence" if file_from_trace else
+                "matched" if file_ok else f"missing expected bug_file '{spec.bug_file}'"
+            ),
         },
         {
             "check": "hybrid_bug_symbol",
             "ok": symbol_ok,
             "expected": spec.bug_symbol,
             "got": submission.get("bug_symbol", ""),
-            "detail": "matched" if symbol_ok else f"missing expected bug_symbol '{spec.bug_symbol}'",
+            "detail": (
+                "matched from source-read evidence" if symbol_from_trace else
+                "matched" if symbol_ok else f"missing expected bug_symbol '{spec.bug_symbol}'"
+            ),
         },
         {
             "check": "hybrid_root_cause_keywords",
