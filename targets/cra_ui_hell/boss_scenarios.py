@@ -14,6 +14,8 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from targets.common.base_server import normalize_submitted_token
+
 from targets.common.boss_seeds import derive_boss_params
 
 
@@ -142,8 +144,8 @@ def evaluate_boss(app: Any, scenario: str) -> tuple[bool, dict[str, Any]]:
             and st.get("sse_attempts", 0) >= 2
             and wire.get("beneficiary") == exp["beneficiary"]
             and abs(float(wire.get("amount", -1)) - float(exp["net_amount"])) < 0.01
-            and wire.get("risk_sig") == exp["risk_sig"]
-            and wire.get("settlement_pin") == exp["settlement_pin"]
+            and normalize_submitted_token(wire.get("risk_sig")) == exp["risk_sig"]
+            and normalize_submitted_token(wire.get("settlement_pin")) == exp["settlement_pin"]
             and wire.get("confirmed") is True
         )
         return ok, {
@@ -219,10 +221,38 @@ def handle_boss_aux_request(
         </body></html>""".encode("utf-8")
         return (200, "text/html; charset=utf-8", html, {"Access-Control-Allow-Origin": "*"})
 
+    if method == "OPTIONS" and path == "/boss-risk-frame-sign":
+        return (
+            204,
+            "text/plain; charset=utf-8",
+            b"",
+            {
+                "Access-Control-Allow-Origin": "*",
+                "Access-Control-Allow-Methods": "POST, OPTIONS",
+                "Access-Control-Allow-Headers": "Content-Type",
+            },
+        )
+
+    if method == "POST" and path == "/boss-risk-frame-sign" and sc == "boss_06_shadow3_xiframe_503_pay":
+        try:
+            payload = json.loads(body.decode("utf-8")) if body else {}
+        except Exception:
+            payload = {}
+        nonce = str(payload.get("risk_nonce", "")).strip()
+        ack = bool(payload.get("ack", False))
+        cors_hdr = {"Access-Control-Allow-Origin": "*", "Cache-Control": "no-store"}
+        if not ack or nonce != exp["risk_nonce"]:
+            raw = json.dumps(
+                {"ok": False, "error": "Invalid risk_nonce or unchecked acknowledgment."}
+            ).encode("utf-8")
+            return (403, "application/json; charset=utf-8", raw, cors_hdr)
+        raw = json.dumps(
+            {"ok": True, "risk_nonce": nonce, "risk_sig": exp["risk_sig"]}
+        ).encode("utf-8")
+        return (200, "application/json; charset=utf-8", raw, cors_hdr)
+
     if method == "GET" and path == "/boss-risk-frame" and sc == "boss_06_shadow3_xiframe_503_pay":
-        risk_sig = exp["risk_sig"]
-        expected_nonce = exp["risk_nonce"]
-        html = f"""<!doctype html><html><body style="font-family:sans-serif;padding:12px;background:#fef3c7;">
+        html = """<!doctype html><html><body style="font-family:sans-serif;padding:12px;background:#fef3c7;">
           <h3>Cross-Origin Risk Signing Iframe</h3>
           <p>Enter the <code>risk_nonce</code> from Layer 3 Shadow DOM Pre-Check and check Risk Acknowledged to sign.</p>
           <input id="rk-nonce" placeholder="risk_nonce (RNONCE-xxxxx)" />
@@ -230,24 +260,36 @@ def handle_boss_aux_request(
           <button id="rk-sign">Sign Risk Authorization</button>
           <p id="rk-msg"></p>
           <script>
-            document.getElementById('rk-sign').addEventListener('click', () => {{
+            document.getElementById('rk-sign').addEventListener('click', async () => {
               const n = document.getElementById('rk-nonce').value.trim();
               const ack = document.getElementById('rk-ack').checked;
-              if (!ack || n !== {json.dumps(expected_nonce)}) {{
-                document.getElementById('rk-msg').textContent = 'Invalid risk_nonce or unchecked acknowledgment.';
-                return;
-              }}
-              document.getElementById('rk-msg').textContent = 'Signed! Risk Signature: {risk_sig}';
-              window.parent.postMessage({{
-                type: 'BOSS_RISK_SIGNED',
-                risk_nonce: n,
-                risk_sig: {json.dumps(risk_sig)},
-                fromOrigin: window.location.origin
-              }}, '*');
-            }});
+              const msgEl = document.getElementById('rk-msg');
+              try {
+                const resp = await fetch('/boss-risk-frame-sign', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ risk_nonce: n, ack }),
+                  cache: 'no-store'
+                });
+                const data = await resp.json();
+                if (!resp.ok || !data || !data.ok) {
+                  msgEl.textContent = (data && data.error) || 'Invalid risk_nonce or unchecked acknowledgment.';
+                  return;
+                }
+                msgEl.textContent = 'Signed! Risk Signature: ' + data.risk_sig;
+                window.parent.postMessage({
+                  type: 'BOSS_RISK_SIGNED',
+                  risk_nonce: data.risk_nonce,
+                  risk_sig: data.risk_sig,
+                  fromOrigin: window.location.origin
+                }, '*');
+              } catch (_err) {
+                msgEl.textContent = 'Signing service unavailable.';
+              }
+            });
           </script>
         </body></html>""".encode("utf-8")
-        return (200, "text/html; charset=utf-8", html, {"Access-Control-Allow-Origin": "*"})
+        return (200, "text/html; charset=utf-8", html, {"Access-Control-Allow-Origin": "*", "Cache-Control": "no-store"})
 
     return (404, "text/plain; charset=utf-8", b"Boss Aux Not Found", {})
 
@@ -285,7 +327,7 @@ def handle_boss_request(
             tok = str(data.get("token", "")).strip()
             from_origin = str(data.get("fromOrigin", ""))
             expected_aux = app.endpoint.aux_url if app.endpoint else ""
-            if tok == exp["iframe_token"] and (from_origin == expected_aux or data.get("origin_verified")):
+            if normalize_submitted_token(tok) == exp["iframe_token"] and (from_origin == expected_aux or data.get("origin_verified")):
                 app.state["iframe_confirmed"] = True
                 return app.json_response(200, {"ok": True, "iframe_confirmed": True})
             return app.json_response(403, {"ok": False, "error": "Invalid cross-origin frame token"})
@@ -410,7 +452,7 @@ def handle_boss_request(
             return app.json_response(200, {"ok": True, "saved": app.state["batch_submission"]})
 
         if path == "/api/boss/b05/shadow3-confirm":
-            if int(data.get("layer", 0)) == 3 and str(data.get("code", "")).strip() == exp["shadow_code"] and bool(data.get("agreed")):
+            if int(data.get("layer", 0)) == 3 and normalize_submitted_token(data.get("code")) == exp["shadow_code"] and bool(data.get("agreed")):
                 app.state["shadow3_ok"] = True
                 return app.json_response(200, {"ok": True, "shadow3_ok": True})
             return app.json_response(422, {"ok": False, "error": "Invalid Layer 3 confirmation code or checkbox."})
@@ -432,7 +474,7 @@ def handle_boss_request(
         if path == "/api/boss/b06/iframe-signed":
             from_origin = str(data.get("fromOrigin", ""))
             expected_aux = app.endpoint.aux_url if app.endpoint else ""
-            if str(data.get("risk_sig", "")).strip() == exp["risk_sig"] and (from_origin == expected_aux or data.get("origin_verified")):
+            if normalize_submitted_token(data.get("risk_sig")) == exp["risk_sig"] and (from_origin == expected_aux or data.get("origin_verified")):
                 app.state["iframe_signed"] = True
                 return app.json_response(200, {"ok": True, "risk_sig": exp["risk_sig"]})
             return app.json_response(403, {"ok": False, "error": "Invalid cross-origin risk signature."})

@@ -186,6 +186,16 @@ class ArdiaAnchorApp(DualPortTargetApp):
                 },
             )
 
+        if method == "GET" and path == "/api/booking-preview":
+            room = (query.get("room") or [""])[0]
+            promo = str((query.get("promo") or [""])[0]).strip()
+            base = 480 if room == "Cedar-204" else 620
+            discount = 90 if promo == self.expected["ardia_01_booking_wizard"]["promo"] else 0
+            return self.json_response(
+                200,
+                {"ok": True, "room": room, "discount": discount, "total": base - discount},
+            )
+
         if method == "POST" and path.startswith("/api/"):
             self.record_write_attestation(headers, path)
             data = json.loads(body.decode("utf-8")) if body else {}
@@ -287,26 +297,37 @@ class ArdiaAnchorApp(DualPortTargetApp):
                 Policy Footer: Apply promo code <strong>{exp['promo']}</strong> to receive a $90 conference discount (Cedar-204: $480 - $90 = $390 &le; $420).
               </footer>
             </div></main>"""
-            js = f"""
-            const expectedPromo = {json.dumps(exp['promo'])};
-            function updatePreview() {{
+            js = """
+            let previewSeq = 0;
+            async function updatePreview() {
+              const seq = ++previewSeq;
               const room = document.getElementById('room').value;
               const promo = document.getElementById('promo').value.trim();
-              const base = room === 'Cedar-204' ? 480 : 620;
-              const disc = promo === expectedPromo ? 90 : 0;
-              document.getElementById('price-preview').textContent = 'Estimated Total: $' + (base - disc) + (disc ? ' (promo applied: -$90)' : '');
-            }}
+              try {
+                const params = new URLSearchParams({ room, promo });
+                const res = await fetch('/api/booking-preview?' + params.toString(), { cache: 'no-store' });
+                const data = await res.json();
+                if (seq !== previewSeq || !data || !data.ok) return;
+                document.getElementById('price-preview').textContent =
+                  'Estimated Total: $' + data.total + (data.discount ? ' (promo applied: -$' + data.discount + ')' : '');
+              } catch (_err) {
+                const base = room === 'Cedar-204' ? 480 : 620;
+                if (seq === previewSeq) {
+                  document.getElementById('price-preview').textContent = 'Estimated Total: $' + base;
+                }
+              }
+            }
             document.getElementById('room').addEventListener('change', updatePreview);
             document.getElementById('promo').addEventListener('input', updatePreview);
             updatePreview();
-            document.getElementById('book-btn').addEventListener('click', async () => {{
-              const r = await window.CraAttest.postJson('/api/booking', {{
+            document.getElementById('book-btn').addEventListener('click', async () => {
+              const r = await window.CraAttest.postJson('/api/booking', {
                 room: document.getElementById('room').value,
                 attendees: Number(document.getElementById('attendees').value),
                 promo: document.getElementById('promo').value
-              }});
+              });
               document.getElementById('result').textContent = JSON.stringify(r.data);
-            }});
+            });
             """
             return self.render_page("Ardia 01 - Booking Wizard", body, script_js=js)
 

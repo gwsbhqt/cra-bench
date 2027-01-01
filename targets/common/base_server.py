@@ -14,6 +14,7 @@ import hashlib
 import json
 import os
 import random
+import re
 import secrets
 import threading
 import time
@@ -26,6 +27,19 @@ from urllib.parse import parse_qs, urlparse
 
 COMMON_DIR = Path(__file__).resolve().parent
 UI_ATTEST_JS_PATH = COMMON_DIR / "ui-attest.js"
+
+_TOKEN_PREFIX_RE = re.compile(
+    r"^(?:[A-Za-z][A-Za-z0-9_ -]{0,24}:\s+|(?:token|code|key|secret|seal)\s+)",
+    re.IGNORECASE,
+)
+
+
+def normalize_submitted_token(value: Any) -> str:
+    """Strip whitespace, one leading label prefix, and trailing sentence punctuation."""
+    text = str(value or "").strip()
+    text = _TOKEN_PREFIX_RE.sub("", text, count=1).strip()
+    text = text.rstrip(".,;:!。，；：！")
+    return text.strip()
 
 
 def build_minimal_pdf(lines: list[str], title: str = "Cra Bench Document") -> bytes:

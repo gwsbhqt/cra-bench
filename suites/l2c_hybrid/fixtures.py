@@ -136,7 +136,7 @@ HYBRID_BUG_CATALOG: list[HybridBugSpec] = [
         title="Duplicate submit listener fires N times after modal reopen",
         bug_file="app.js",
         bug_symbol="openConfirmModal",
-        root_cause_keywords=("addEventListener", "duplicate", "listener"),
+        root_cause_keywords=("addEventListener", "duplicate", "listener", "register", "attach", "remove"),
         html="<!doctype html><html><body><button id='open'>Open</button><button id='ok'>Confirm</button><p id='count'>0</p><script src='app.js'></script></body></html>",
         js=(
             "let calls = 0;\n"

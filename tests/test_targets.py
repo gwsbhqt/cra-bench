@@ -646,3 +646,26 @@ def test_smoke_26_fairness_target_and_verifier_regressions() -> None:
     )
     assert res_l2c5["ok"] is True
 
+    res_l2c7 = verify_hybrid_diagnosis(
+        "l2c_07_event_listener_leak",
+        {
+            "bug_file": "project/app.js",
+            "bug_symbol": "openConfirmModal",
+            "explanation": "openConfirmModal() registers a new click listener every time Open is clicked without removing the previous one.",
+        },
+    )
+    assert res_l2c7["ok"] is True
+
+
+def test_normalize_submitted_token_strips_label_and_punctuation() -> None:
+    from targets.common.base_server import normalize_submitted_token
+
+    assert normalize_submitted_token("Shadow3 Code: SH3-75576") == "SH3-75576"
+    assert normalize_submitted_token("SEAL-70426.") == "SEAL-70426"
+    assert normalize_submitted_token("SEAL-70426..") == "SEAL-70426"
+    assert normalize_submitted_token("VJSON-20324。") == "VJSON-20324"
+    assert normalize_submitted_token("token PRICE-AUTH-3-2667") == "PRICE-AUTH-3-2667"
+    assert normalize_submitted_token("WRONG-TOKEN") == "WRONG-TOKEN"
+    assert normalize_submitted_token("{{SECRET_26bptfdq}}") == "{{SECRET_26bptfdq}}"
+    assert normalize_submitted_token("placeholder") == "placeholder"
+

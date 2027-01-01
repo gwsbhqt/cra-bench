@@ -248,10 +248,26 @@ def test_all_30_apex_negative_gate_dom_density_and_vision_guards() -> None:
 
             # Category 1 Vision anti-cheese checks
             if sc in ("apex_v02_icon_only_toolbar_composer", "apex_vb01_canvas_chart_icon_seeded"):
-                assert "<svg" not in html_str.lower(), f"{sc} must use Canvas toolbar icons, not inline SVG"
+                assert "<svg" not in html_str.lower(), f"{sc} must use server PNG toolbar icons, not inline SVG"
                 assert 'class="tb-icon"' in html_str
+                ist, ipng, ihdrs = _http_get(f"{ep.main_url}/assets/apex/icon.png?s={sc}&slot=0")
+                assert ist == 200 and ipng[:8] == b"\x89PNG\r\n\x1a\n"
+                assert "image/png" in ihdrs.get("Content-Type", "")
+            if sc in ("apex_v01_canvas_multiseries_anomaly", "apex_vb01_canvas_chart_icon_seeded"):
+                cst, cpng, chdrs = _http_get(f"{ep.main_url}/assets/apex/chart.png?s={sc}")
+                assert cst == 200 and cpng[:8] == b"\x89PNG\r\n\x1a\n"
+                assert "image/png" in chdrs.get("Content-Type", "")
+                _, jbody, _ = _http_get(f"{ep.main_url}/assets/apex/app.js?s={sc}")
+                jtxt = jbody.decode("utf-8")
+                assert '"values":' not in jtxt and "slotIcons" not in jtxt
             if sc == "apex_v06_canvas_heatmap_quadrant_target":
                 assert "/api/v06/reset-pins" not in html_str
+                hst, hpng, hhdrs = _http_get(f"{ep.main_url}/assets/apex/heatmap.png?s={sc}")
+                assert hst == 200 and hpng[:8] == b"\x89PNG\r\n\x1a\n"
+                assert "image/png" in hhdrs.get("Content-Type", "")
+                _, jbody, _ = _http_get(f"{ep.main_url}/assets/apex/app.js?s={sc}")
+                jtxt = jbody.decode("utf-8")
+                assert '"hot":' not in jtxt and '"ambient":' not in jtxt
             if sc in ("apex_v05_visual_color_contrast_audit", "apex_vb02_visual_layout_contrast_seeded"):
                 sample_id = "svc-01" if sc.startswith("apex_v05") else "wid-01"
                 lst, bmp, lhdrs = _http_get(f"{ep.main_url}/assets/apex/led?id={sample_id}&s={sc}&seed={seed}")

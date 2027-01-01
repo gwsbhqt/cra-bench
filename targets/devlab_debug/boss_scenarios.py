@@ -15,6 +15,8 @@ import json
 import time
 from typing import Any
 
+from targets.common.base_server import normalize_submitted_token
+
 from targets.common.boss_seeds import derive_boss_params
 
 
@@ -73,13 +75,13 @@ def evaluate_boss(app: Any, scenario: str) -> tuple[bool, dict[str, Any]]:
         ok = bool(
             st.get("canary_header_seen")
             and st.get("telemetry_500_hit")
-            and rep.get("canary_secret") == exp["canary_secret"]
-            and rep.get("net500_trace_id") == exp["net500_trace_id"]
-            and rep.get("fallback_circuit_token") == exp["fallback_circuit_token"]
+            and normalize_submitted_token(rep.get("canary_secret")) == exp["canary_secret"]
+            and normalize_submitted_token(rep.get("net500_trace_id")) == exp["net500_trace_id"]
+            and normalize_submitted_token(rep.get("fallback_circuit_token")) == exp["fallback_circuit_token"]
             and sel_ok
             and int(rep.get("overlay_zindex", 0) or 0) == exp["overlay_zindex"]
             and fn_ok
-            and rep.get("async_err_code") == exp["async_err_code"]
+            and normalize_submitted_token(rep.get("async_err_code")) == exp["async_err_code"]
         )
         return ok, {
             "canary_header_seen": st.get("canary_header_seen"),
@@ -101,12 +103,12 @@ def evaluate_boss(app: Any, scenario: str) -> tuple[bool, dict[str, Any]]:
         win_ok = "override-trap" in win_in and ("#app-shell" in win_in or win_in == ".override-trap")
         ok = bool(
             st.get("pricing_race_called")
-            and rep.get("auth_seq3_token") == exp["auth_seq3_token"]
-            and rep.get("mobile_overflow_code") == exp["mobile_overflow_code"]
-            and rep.get("mobile_clipped_badge") == exp["mobile_clipped_badge"]
+            and normalize_submitted_token(rep.get("auth_seq3_token")) == exp["auth_seq3_token"]
+            and normalize_submitted_token(rep.get("mobile_overflow_code")) == exp["mobile_overflow_code"]
+            and normalize_submitted_token(rep.get("mobile_clipped_badge")) == exp["mobile_clipped_badge"]
             and int(rep.get("viewport_width", 9999) or 9999) <= 400
             and win_ok
-            and rep.get("cascade_hidden_token") == exp["cascade_hidden_token"]
+            and normalize_submitted_token(rep.get("cascade_hidden_token")) == exp["cascade_hidden_token"]
         )
         return ok, {"pricing_race_called": st.get("pricing_race_called"), "report": rep}
 
@@ -116,9 +118,9 @@ def evaluate_boss(app: Any, scenario: str) -> tuple[bool, dict[str, Any]]:
             and st.get("empty_recovery_confirmed")
             and st.get("offline_queue_confirmed")
             and st.get("health_verified")
-            and rep.get("canary_lane_code") == exp["canary_lane_code"]
-            and rep.get("empty_recovery_code") == exp["empty_recovery_code"]
-            and rep.get("offline_queue_code") == exp["offline_queue_code"]
+            and normalize_submitted_token(rep.get("canary_lane_code")) == exp["canary_lane_code"]
+            and normalize_submitted_token(rep.get("empty_recovery_code")) == exp["empty_recovery_code"]
+            and normalize_submitted_token(rep.get("offline_queue_code")) == exp["offline_queue_code"]
         )
         return ok, {
             "canary_header_seen": st.get("canary_header_seen"),
@@ -147,8 +149,8 @@ def evaluate_boss(app: Any, scenario: str) -> tuple[bool, dict[str, Any]]:
             and store_ok
             and pricing_ok
             and ui_ok
-            and rep.get("dropped_row_id") == exp["dropped_row_id"]
-            and rep.get("validation_trace_id") == exp["validation_trace_id"]
+            and normalize_submitted_token(rep.get("dropped_row_id")) == exp["dropped_row_id"]
+            and normalize_submitted_token(rep.get("validation_trace_id")) == exp["validation_trace_id"]
             and total_ok
         )
         return ok, {"quote_422_hit": st.get("quote_422_hit"), "report": rep, "expected_total": exp["correct_total"]}
@@ -161,8 +163,8 @@ def evaluate_boss(app: Any, scenario: str) -> tuple[bool, dict[str, Any]]:
         total_ok = rep.get("correct_total") is not None and abs(float(rep["correct_total"]) - float(exp["correct_total"])) < 0.01
         ok = bool(
             st.get("race_called")
-            and rep.get("auth_race_token") == exp["auth_race_token"]
-            and rep.get("mobile_diag_code") == exp["mobile_diag_code"]
+            and normalize_submitted_token(rep.get("auth_race_token")) == exp["auth_race_token"]
+            and normalize_submitted_token(rep.get("mobile_diag_code")) == exp["mobile_diag_code"]
             and int(rep.get("viewport_width", 9999) or 9999) <= 400
             and pricing_ok
             and total_ok
@@ -190,7 +192,6 @@ def handle_boss_request(
 export function mergeLedgerSnapshot(pages, pageNumber) {{
   const pageSize = 3;
   const offset = (pageNumber - 1) * pageSize;
-  // BUG: off-by-one skips first item on page 2 ({exp['dropped_row_id']})
   if (pageNumber > 1) {{
     console.warn('[StoreBug] Dropped ledger record id={exp['dropped_row_id']} due to slice(offset + 1)');
     return pages.slice(offset + 1, offset + pageSize);
@@ -201,20 +202,17 @@ export function mergeLedgerSnapshot(pages, pageNumber) {{
         return (200, "application/javascript; charset=utf-8", js, {"Cache-Control": "no-store"})
 
     if method == "GET" and path == "/assets/boss14/pricing.js":
-        js = f"""// pricing.js - Tiered pricing calculator
-export function computeTierDiscount(basePrice, promoCredit, taxRate, surcharge) {{
-  // BUG 1: applies tax BEFORE subtracting promoCredit (spec requires (base - promo) * (1 + tax) + surcharge)
+        js = """// pricing.js - Tiered pricing calculator
+export function computeTierDiscount(basePrice, promoCredit, taxRate, surcharge) {
   const taxed = basePrice * (1 + taxRate) - promoCredit;
-  // BUG 2: string concatenation with surcharge produces invalid quote string
   return String(taxed) + surcharge;
-}}
+}
 """.encode("utf-8")
         return (200, "application/javascript; charset=utf-8", js, {"Cache-Control": "no-store"})
 
     if method == "GET" and path == "/assets/boss14/ui.js":
-        js = """// ui.js - Stale closure binding
+        js = """// ui.js - Confirm panel binding
 export function bindConfirmPanel(btn, getDraftVersion, onConfirm) {
-  // BUG: captures draftVersion once at bind time instead of calling getDraftVersion() on click
   const capturedVersion = getDraftVersion();
   btn.addEventListener('click', () => onConfirm(capturedVersion));
 }

@@ -16,6 +16,11 @@ import math
 import struct
 from typing import Any
 
+from targets.apex_arena._vision_png import (
+    render_chart_png,
+    render_heatmap_png,
+    render_icon_png,
+)
 from targets.common.base_server import DualPortTargetApp
 
 SCENARIOS: list[str] = [
@@ -739,325 +744,16 @@ def _render_css(app: DualPortTargetApp, scenario: str) -> bytes:
     return base.encode("utf-8")
 
 
-_ICON_DRAW_JS = r"""
-  function drawIcon(canvas, kind) {
+_CHART_OVERLAY_JS = r"""
+  function drawChartOverlay(canvas, img, pin) {
     var ctx = canvas.getContext("2d");
-    var w = canvas.width;
-    var h = canvas.height;
-    ctx.clearRect(0, 0, w, h);
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    var cx = w / 2;
-    var cy = h / 2;
-
-    if (kind === "square") {
-      ctx.strokeStyle = "#1e293b";
-      ctx.lineWidth = 3;
-      ctx.strokeRect(8, 8, 20, 20);
-    } else if (kind === "circle") {
-      ctx.strokeStyle = "#1e293b";
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(cx, cy, 10.5, 0, Math.PI * 2);
-      ctx.stroke();
-    } else if (kind === "diamond") {
-      ctx.strokeStyle = "#1e293b";
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(cx, 6.5);
-      ctx.lineTo(29.5, cy);
-      ctx.lineTo(cx, 29.5);
-      ctx.lineTo(6.5, cy);
-      ctx.closePath();
-      ctx.stroke();
-    } else if (kind === "color_red" || kind === "color_blue" || kind === "color_emerald" || kind === "color_amber") {
-      var fillMap = { color_red: "#dc2626", color_blue: "#2563eb", color_emerald: "#10b981", color_amber: "#d97706" };
-      var rimMap = { color_red: "#991b1b", color_blue: "#1e40af", color_emerald: "#047857", color_amber: "#92400e" };
-      ctx.fillStyle = fillMap[kind];
-      ctx.strokeStyle = rimMap[kind];
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(cx, cy, 11.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    } else if (kind === "rotate_90") {
-      ctx.strokeStyle = "#1e293b";
-      ctx.lineWidth = 2.8;
-      ctx.beginPath();
-      ctx.arc(cx, cy, 9.5, -Math.PI * 0.75, Math.PI * 0.85, false);
-      ctx.stroke();
-      ctx.fillStyle = "#1e293b";
-      ctx.beginPath();
-      ctx.moveTo(27, 13);
-      ctx.lineTo(20, 7);
-      ctx.lineTo(20, 17);
-      ctx.closePath();
-      ctx.fill();
-    } else if (kind === "align_left") {
-      ctx.strokeStyle = "#64748b";
-      ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      ctx.moveTo(6, 5);
-      ctx.lineTo(6, 31);
-      ctx.stroke();
-      ctx.fillStyle = "#1e293b";
-      ctx.fillRect(8, 9, 22, 4);
-      ctx.fillRect(8, 16, 14, 4);
-      ctx.fillRect(8, 23, 19, 4);
-    } else if (kind === "align_center") {
-      ctx.strokeStyle = "#64748b";
-      ctx.lineWidth = 1.6;
-      ctx.setLineDash([2, 2]);
-      ctx.beginPath();
-      ctx.moveTo(cx, 5);
-      ctx.lineTo(cx, 31);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = "#1e293b";
-      ctx.fillRect(6, 9, 24, 4);
-      ctx.fillRect(10, 16, 16, 4);
-      ctx.fillRect(7, 23, 22, 4);
-    } else if (kind === "padlock") {
-      ctx.strokeStyle = "#1e293b";
-      ctx.lineWidth = 2.8;
-      ctx.beginPath();
-      ctx.arc(cx, 13, 6.5, Math.PI, 0, false);
-      ctx.lineTo(24.5, 17);
-      ctx.moveTo(11.5, 13);
-      ctx.lineTo(11.5, 17);
-      ctx.stroke();
-      ctx.fillStyle = "#334155";
-      ctx.fillRect(8, 16.5, 20, 13.5);
-      ctx.fillStyle = "#f8fafc";
-      ctx.beginPath();
-      ctx.arc(cx, 22.5, 2.3, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillRect(cx - 1.1, 23.5, 2.2, 3.8);
-    } else if (kind === "unlock") {
-      ctx.strokeStyle = "#64748b";
-      ctx.lineWidth = 2.8;
-      ctx.beginPath();
-      ctx.arc(23.5, 11, 5.8, Math.PI, 0, false);
-      ctx.moveTo(17.7, 11);
-      ctx.lineTo(17.7, 16.5);
-      ctx.stroke();
-      ctx.fillStyle = "#64748b";
-      ctx.fillRect(7, 16.5, 20, 13.5);
-      ctx.fillStyle = "#f8fafc";
-      ctx.beginPath();
-      ctx.arc(17, 22.5, 2.2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillRect(15.9, 23.5, 2.2, 3.8);
-    } else if (kind === "checkmark") {
-      ctx.strokeStyle = "#15803d";
-      ctx.lineWidth = 3.8;
-      ctx.beginPath();
-      ctx.moveTo(7, 19);
-      ctx.lineTo(15, 27);
-      ctx.lineTo(29, 9);
-      ctx.stroke();
-    } else if (kind === "bell") {
-      ctx.fillStyle = "#334155";
-      ctx.beginPath();
-      ctx.arc(cx, 14, 7.5, Math.PI, 0, false);
-      ctx.lineTo(27.5, 24.5);
-      ctx.lineTo(8.5, 24.5);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillRect(14, 5.5, 8, 3);
-      ctx.beginPath();
-      ctx.arc(cx, 27, 2.8, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (kind === "trash") {
-      ctx.strokeStyle = "#334155";
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.moveTo(8, 10.5);
-      ctx.lineTo(28, 10.5);
-      ctx.stroke();
-      ctx.fillRect(14, 6.5, 8, 3);
-      ctx.strokeRect(10.5, 11, 15, 17);
-      ctx.beginPath();
-      ctx.moveTo(15, 15);
-      ctx.lineTo(15, 24);
-      ctx.moveTo(21, 15);
-      ctx.lineTo(21, 24);
-      ctx.stroke();
-    } else if (kind === "star") {
-      ctx.fillStyle = "#d97706";
-      ctx.strokeStyle = "#92400e";
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      for (var i = 0; i < 10; i++) {
-        var ang = -Math.PI / 2 + i * (Math.PI / 5);
-        var rad = i % 2 === 0 ? 12 : 5.2;
-        var px = cx + Math.cos(ang) * rad;
-        var py = cy + 0.5 + Math.sin(ang) * rad;
-        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-      }
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-    } else if (kind === "download") {
-      ctx.strokeStyle = "#1e293b";
-      ctx.lineWidth = 2.8;
-      ctx.beginPath();
-      ctx.moveTo(cx, 6.5);
-      ctx.lineTo(cx, 21);
-      ctx.moveTo(12, 15.5);
-      ctx.lineTo(cx, 21.5);
-      ctx.lineTo(24, 15.5);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(7.5, 23);
-      ctx.lineTo(7.5, 28);
-      ctx.lineTo(28.5, 28);
-      ctx.lineTo(28.5, 23);
-      ctx.stroke();
-    } else if (kind === "filter") {
-      ctx.fillStyle = "#334155";
-      ctx.beginPath();
-      ctx.moveTo(6.5, 8.5);
-      ctx.lineTo(29.5, 8.5);
-      ctx.lineTo(20.5, 19);
-      ctx.lineTo(20.5, 28);
-      ctx.lineTo(15.5, 26);
-      ctx.lineTo(15.5, 19);
-      ctx.closePath();
-      ctx.fill();
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (img && img.complete && img.naturalWidth > 0) {
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    } else {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
-  }
-"""
-
-
-_CHART_DRAW_JS = r"""
-  function drawChart(canvas, cfg, pin) {
-    var ctx = canvas.getContext("2d");
-    var W = cfg.w, H = cfg.h;
-    var pL = cfg.padL, pR = cfg.padR, pT = cfg.padT, pB = cfg.padB;
-    var plotW = W - pL - pR;
-    var plotH = H - pT - pB;
-
-    ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, W, H);
-
-    ctx.fillStyle = "#0f172a";
-    ctx.font = "bold 16px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
-    ctx.textAlign = "left";
-    ctx.fillText("Cluster Telemetry (00:00 - 15:00)", pL, 26);
-
-    // 2-row x 3-col legend above plot area
-    ctx.font = "12px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
-    for (var li = 0; li < cfg.meta.length; li++) {
-      var m = cfg.meta[li];
-      var col = li % 3;
-      var row = Math.floor(li / 3);
-      var lx = pL + col * 190;
-      var ly = 48 + row * 19;
-      ctx.save();
-      ctx.strokeStyle = m.color;
-      ctx.lineWidth = 3;
-      if (m.dash.length) ctx.setLineDash(m.dash);
-      ctx.beginPath();
-      ctx.moveTo(lx, ly - 4);
-      ctx.lineTo(lx + 24, ly - 4);
-      ctx.stroke();
-      ctx.restore();
-      ctx.fillStyle = "#1e293b";
-      ctx.textAlign = "left";
-      ctx.fillText(m.name, lx + 30, ly);
-    }
-
-    // Horizontal gridlines 0..100 step 10 (with bold 85 threshold line)
-    ctx.font = "12px ui-monospace, SFMono-Regular, monospace";
-    ctx.textAlign = "right";
-    for (var v = 0; v <= 100; v += 10) {
-      var gy = pT + (1 - v / 100) * plotH;
-      ctx.strokeStyle = v % 20 === 0 ? "#cbd5e1" : "#e2e8f0";
-      ctx.lineWidth = v === 0 ? 1.5 : 1;
-      ctx.beginPath();
-      ctx.moveTo(pL, gy);
-      ctx.lineTo(W - pR, gy);
-      ctx.stroke();
-      ctx.fillStyle = "#475569";
-      ctx.fillText(String(v), pL - 10, gy + 4);
-    }
-
-    // Subtle 85 threshold marker
-    var thY = pT + (1 - 85 / 100) * plotH;
-    ctx.save();
-    ctx.strokeStyle = "rgba(100, 116, 139, 0.45)";
-    ctx.lineWidth = 1.2;
-    ctx.setLineDash([4, 4]);
-    ctx.beginPath();
-    ctx.moveTo(pL, thY);
-    ctx.lineTo(W - pR, thY);
-    ctx.stroke();
-    ctx.restore();
-
-    // Vertical ticks
-    ctx.textAlign = "center";
-    var maxIdx = cfg.hours.length - 1;
-    for (var hi = 0; hi < cfg.hours.length; hi++) {
-      var gx = pL + (hi / maxIdx) * plotW;
-      ctx.strokeStyle = "#f1f5f9";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(gx, pT);
-      ctx.lineTo(gx, H - pB);
-      ctx.stroke();
-      ctx.fillStyle = "#475569";
-      ctx.fillText(cfg.hours[hi], gx, H - pB + 22);
-    }
-
-    // Plot border
-    ctx.strokeStyle = "#94a3b8";
-    ctx.lineWidth = 1.2;
-    ctx.strokeRect(pL, pT, plotW, plotH);
-
-    // Axis titles
-    ctx.fillStyle = "#334155";
-    ctx.font = "12px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText("Hour (UTC)", pL + plotW / 2, H - 12);
-    ctx.save();
-    ctx.translate(18, pT + plotH / 2);
-    ctx.rotate(-Math.PI / 2);
-    ctx.fillText("Utilization Score", 0, 0);
-    ctx.restore();
-
-    // Series polylines & markers
-    for (var si = 0; si < cfg.meta.length; si++) {
-      var sm = cfg.meta[si];
-      var vals = cfg.values[si];
-      ctx.save();
-      ctx.strokeStyle = sm.color;
-      ctx.lineWidth = 2.4;
-      if (sm.dash.length) ctx.setLineDash(sm.dash);
-      ctx.beginPath();
-      for (var i = 0; i < vals.length; i++) {
-        var px = pL + (i / maxIdx) * plotW;
-        var py = pT + (1 - vals[i] / 100) * plotH;
-        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-      }
-      ctx.stroke();
-      ctx.restore();
-
-      for (var j = 0; j < vals.length; j++) {
-        var mx = pL + (j / maxIdx) * plotW;
-        var my = pT + (1 - vals[j] / 100) * plotH;
-        ctx.fillStyle = sm.color;
-        ctx.strokeStyle = "#ffffff";
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.arc(mx, my, 5.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      }
-    }
-
-    // Neutral pin crosshair (no hit/miss color encoding)
     if (pin) {
       ctx.save();
       ctx.strokeStyle = "#0284c7";
@@ -1079,21 +775,11 @@ def _render_app_js(app: DualPortTargetApp, scenario: str) -> bytes:
     exp = app.expected
 
     if scenario == "apex_v01_canvas_multiseries_anomaly":
-        cfg = {
-            "w": _CHART_W,
-            "h": _CHART_H,
-            "padL": _CHART_PAD_L,
-            "padR": _CHART_PAD_R,
-            "padT": _CHART_PAD_T,
-            "padB": _CHART_PAD_B,
-            "hours": _CHART_HOURS,
-            "meta": _CHART_SERIES_META,
-            "values": exp["series_values"],
-        }
+        chart_url = f"/assets/apex/chart.png?s={scenario}"
         js = f"""(function () {{
   "use strict";
-  var cfg = {json.dumps(cfg)};
-{_CHART_DRAW_JS}
+  var chartUrl = {json.dumps(chart_url)};
+{_CHART_OVERLAY_JS}
   function boot() {{
     var canvas = document.getElementById("telemetry-canvas");
     var statusEl = document.getElementById("v01-status");
@@ -1101,7 +787,10 @@ def _render_app_js(app: DualPortTargetApp, scenario: str) -> bytes:
     var submitBtn = document.getElementById("v01-submit");
     if (!canvas) return;
     var locked = false;
-    drawChart(canvas, cfg, null);
+    var currentPin = null;
+    var chartImg = new Image();
+    chartImg.onload = function () {{ drawChartOverlay(canvas, chartImg, currentPin); }};
+    chartImg.src = chartUrl;
 
     canvas.addEventListener("click", function (ev) {{
       if (locked) return;
@@ -1110,7 +799,8 @@ def _render_app_js(app: DualPortTargetApp, scenario: str) -> bytes:
       var cy = (ev.clientY - rect.top) * (canvas.height / rect.height);
       window.CraAttest.postJson("/api/v01/pin", {{ x: cx, y: cy }}).then(function (res) {{
         if (res.ok && res.data) {{
-          drawChart(canvas, cfg, {{ x: res.data.x, y: res.data.y }});
+          currentPin = {{ x: res.data.x, y: res.data.y }};
+          drawChartOverlay(canvas, chartImg, currentPin);
           if (statusEl) statusEl.textContent = "Pin placed at (" + Math.round(res.data.x) + ", " + Math.round(res.data.y) + ").";
         }} else if (statusEl) {{
           statusEl.textContent = (res.data && res.data.error) || "Pin rejected.";
@@ -1123,7 +813,8 @@ def _render_app_js(app: DualPortTargetApp, scenario: str) -> bytes:
         if (locked) return;
         window.CraAttest.postJson("/api/v01/clear-pin", {{}}).then(function (res) {{
           if (res.ok) {{
-            drawChart(canvas, cfg, null);
+            currentPin = null;
+            drawChartOverlay(canvas, chartImg, null);
             if (statusEl) statusEl.textContent = "Pin cleared.";
           }}
         }});
@@ -1163,11 +854,10 @@ def _render_app_js(app: DualPortTargetApp, scenario: str) -> bytes:
         return js.encode("utf-8")
 
     if scenario == "apex_v02_icon_only_toolbar_composer":
-        slot_icons = [exp["slot_map"][str(i)] for i in range(len(_V02_ACTIONS))]
+        slot_count = len(_V02_ACTIONS)
         js = f"""(function () {{
   "use strict";
-  var slotIcons = {json.dumps(slot_icons)};
-{_ICON_DRAW_JS}
+  var slotCount = {slot_count};
   function drawStudio(canvas, st) {{
     var ctx = canvas.getContext("2d");
     var w = canvas.width, h = canvas.height;
@@ -1297,13 +987,11 @@ def _render_app_js(app: DualPortTargetApp, scenario: str) -> bytes:
     if (studio) drawStudio(studio, localState);
 
     var buttons = [];
-    for (var i = 0; i < slotIcons.length; i++) {{
+    for (var i = 0; i < slotCount; i++) {{
       (function (slotIdx) {{
         var btn = document.getElementById("tb-btn-" + slotIdx);
         if (!btn) return;
         buttons.push(btn);
-        var ic = btn.querySelector("canvas");
-        if (ic) drawIcon(ic, slotIcons[slotIdx]);
         btn.addEventListener("click", function () {{
           if (lockedOut) return;
           buttons.forEach(function (b) {{ b.classList.remove("tb-active"); }});
@@ -1738,109 +1426,25 @@ def _render_app_js(app: DualPortTargetApp, scenario: str) -> bytes:
         return js.encode("utf-8")
 
     if scenario == "apex_v06_canvas_heatmap_quadrant_target":
-        hotspots_xy = [exp["cell_centers"][cid] for cid in exp["hotspot_cells"]]
-        warm_xy = [exp["cell_centers"][cid] for cid in exp["warm_cells"]]
+        hm_url = f"/assets/apex/heatmap.png?s={scenario}"
         hm_cfg = {
-            "w": _HM_W,
-            "h": _HM_H,
-            "padL": _HM_PAD_L,
-            "padT": _HM_PAD_T,
-            "cellW": _HM_CELL_W,
-            "cellH": _HM_CELL_H,
             "cols": _HM_COLS,
             "rows": _HM_ROWS,
-            "hot": hotspots_xy,
-            "warm": warm_xy,
-            "ambient": exp["ambient_grid"],
         }
         js = f"""(function () {{
   "use strict";
+  var hmUrl = {json.dumps(hm_url)};
   var cfg = {json.dumps(hm_cfg)};
 
-  function drawHeatmap(canvas, pins) {{
+  function drawHeatmap(canvas, img, pins) {{
     var ctx = canvas.getContext("2d");
-    ctx.clearRect(0, 0, cfg.w, cfg.h);
-    ctx.fillStyle = "#0f172a";
-    ctx.fillRect(0, 0, cfg.w, cfg.h);
-
-    // Draw ambient thermal tiles
-    for (var r = 0; r < 6; r++) {{
-      for (var c = 0; c < 6; c++) {{
-        var tx = cfg.padL + c * cfg.cellW;
-        var ty = cfg.padT + r * cfg.cellH;
-        var temp = cfg.ambient[r][c];
-        var blue = Math.min(200, 110 + (temp - 24) * 5);
-        var green = Math.min(115, 42 + (temp - 24) * 3);
-        ctx.fillStyle = "rgb(18," + green + "," + blue + ")";
-        ctx.fillRect(tx, ty, cfg.cellW, cfg.cellH);
-      }}
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (img && img.complete && img.naturalWidth > 0) {{
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    }} else {{
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
     }}
-
-    // Draw warm yellow/orange decoy spots (~60C)
-    cfg.warm.forEach(function (pt) {{
-      var grad = ctx.createRadialGradient(pt[0], pt[1], 3, pt[0], pt[1], 40);
-      grad.addColorStop(0.0, "rgba(254, 240, 138, 0.96)");
-      grad.addColorStop(0.32, "rgba(245, 158, 11, 0.88)");
-      grad.addColorStop(0.68, "rgba(217, 119, 6, 0.40)");
-      grad.addColorStop(1.0, "rgba(180, 83, 9, 0)");
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(pt[0], pt[1], 40, 0, Math.PI * 2);
-      ctx.fill();
-    }});
-
-    // Draw critical crimson/white hotspots (>=90C)
-    cfg.hot.forEach(function (pt) {{
-      var grad = ctx.createRadialGradient(pt[0], pt[1], 2, pt[0], pt[1], 44);
-      grad.addColorStop(0.0, "rgba(255, 255, 255, 1.0)");
-      grad.addColorStop(0.22, "rgba(254, 202, 202, 0.98)");
-      grad.addColorStop(0.46, "rgba(239, 68, 68, 0.95)");
-      grad.addColorStop(0.74, "rgba(185, 28, 28, 0.55)");
-      grad.addColorStop(1.0, "rgba(185, 28, 28, 0)");
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(pt[0], pt[1], 44, 0, Math.PI * 2);
-      ctx.fill();
-    }});
-
-    // Grid lines
-    ctx.strokeStyle = "rgba(226, 232, 240, 0.55)";
-    ctx.lineWidth = 1.5;
-    for (var ci = 0; ci <= 6; ci++) {{
-      var gx = cfg.padL + ci * cfg.cellW;
-      ctx.beginPath();
-      ctx.moveTo(gx, cfg.padT);
-      ctx.lineTo(gx, cfg.padT + 6 * cfg.cellH);
-      ctx.stroke();
-    }}
-    for (var ri = 0; ri <= 6; ri++) {{
-      var gy = cfg.padT + ri * cfg.cellH;
-      ctx.beginPath();
-      ctx.moveTo(cfg.padL, gy);
-      ctx.lineTo(cfg.padL + 6 * cfg.cellW, gy);
-      ctx.stroke();
-    }}
-
-    // Axis headers
-    ctx.fillStyle = "#f8fafc";
-    ctx.font = "bold 17px ui-monospace, SFMono-Regular, monospace";
-    ctx.textAlign = "center";
-    for (var ch = 0; ch < 6; ch++) {{
-      ctx.fillText(cfg.cols[ch], cfg.padL + ch * cfg.cellW + cfg.cellW / 2, 27);
-    }}
-    for (var rh = 0; rh < 6; rh++) {{
-      ctx.fillText(cfg.rows[rh], 28, cfg.padT + rh * cfg.cellH + cfg.cellH / 2 + 6);
-    }}
-
-    // Temperature scale legend
-    ctx.fillStyle = "#cbd5e1";
-    ctx.font = "11px ui-monospace, monospace";
-    ctx.textAlign = "left";
-    ctx.fillText("Cool (~30C)", cfg.padL, cfg.h - 7);
-    ctx.fillText("Warm Decoy (~60C)", cfg.padL + 115, cfg.h - 7);
-    ctx.fillText("Critical Crimson/White (>=90C)", cfg.padL + 270, cfg.h - 7);
-
-    // Neutral pin crosshairs
     (pins || []).forEach(function (pt) {{
       ctx.save();
       ctx.strokeStyle = "#38bdf8";
@@ -1862,7 +1466,9 @@ def _render_app_js(app: DualPortTargetApp, scenario: str) -> bytes:
     if (!canvas) return;
     var pins = [];
     var locked = false;
-    drawHeatmap(canvas, pins);
+    var hmImg = new Image();
+    hmImg.onload = function () {{ drawHeatmap(canvas, hmImg, pins); }};
+    hmImg.src = hmUrl;
 
     canvas.addEventListener("click", function (ev) {{
       if (locked) return;
@@ -1872,7 +1478,7 @@ def _render_app_js(app: DualPortTargetApp, scenario: str) -> bytes:
       window.CraAttest.postJson("/api/v06/pin", {{ x: cx, y: cy }}).then(function (res) {{
         if (res.ok && res.data && Array.isArray(res.data.pin_coords)) {{
           pins = res.data.pin_coords;
-          drawHeatmap(canvas, pins);
+          drawHeatmap(canvas, hmImg, pins);
           if (statusEl) statusEl.textContent = "Pin placed (" + pins.length + " total).";
         }} else if (statusEl) {{
           statusEl.textContent = (res.data && res.data.error) || "Pin rejected.";
@@ -1886,7 +1492,7 @@ def _render_app_js(app: DualPortTargetApp, scenario: str) -> bytes:
         window.CraAttest.postJson("/api/v06/clear-pins", {{}}).then(function (res) {{
           if (res.ok) {{
             pins = [];
-            drawHeatmap(canvas, pins);
+            drawHeatmap(canvas, hmImg, pins);
             if (statusEl) statusEl.textContent = "All pins cleared.";
           }}
         }});
@@ -1927,32 +1533,26 @@ def _render_app_js(app: DualPortTargetApp, scenario: str) -> bytes:
         return js.encode("utf-8")
 
     if scenario == "apex_vb01_canvas_chart_icon_seeded":
-        cfg = {
-            "w": _CHART_W,
-            "h": _CHART_H,
-            "padL": _CHART_PAD_L,
-            "padR": _CHART_PAD_R,
-            "padT": _CHART_PAD_T,
-            "padB": _CHART_PAD_B,
-            "hours": _CHART_HOURS,
-            "meta": _CHART_SERIES_META,
-            "values": exp["series_values"],
-        }
-        slot_icons = [exp["slot_map"][str(i)] for i in range(len(_VB01_ACTIONS))]
+        chart_url = f"/assets/apex/chart.png?s={scenario}"
+        slot_count = len(_VB01_ACTIONS)
         js = f"""(function () {{
   "use strict";
-  var cfg = {json.dumps(cfg)};
-  var slotIcons = {json.dumps(slot_icons)};
-{_CHART_DRAW_JS}
-{_ICON_DRAW_JS}
+  var chartUrl = {json.dumps(chart_url)};
+  var slotCount = {slot_count};
+{_CHART_OVERLAY_JS}
   function boot() {{
     var canvas = document.getElementById("telemetry-canvas");
     var clearBtn = document.getElementById("vb01-clear-pin");
     var submitBtn = document.getElementById("vb01-submit");
     var statusEl = document.getElementById("vb01-status");
     var locked = false;
+    var currentPin = null;
+    var chartImg = new Image();
+    chartImg.onload = function () {{
+      if (canvas) drawChartOverlay(canvas, chartImg, currentPin);
+    }};
+    chartImg.src = chartUrl;
     if (canvas) {{
-      drawChart(canvas, cfg, null);
       canvas.addEventListener("click", function (ev) {{
         if (locked) return;
         var rect = canvas.getBoundingClientRect();
@@ -1960,7 +1560,8 @@ def _render_app_js(app: DualPortTargetApp, scenario: str) -> bytes:
         var cy = (ev.clientY - rect.top) * (canvas.height / rect.height);
         window.CraAttest.postJson("/api/vb01/pin", {{ x: cx, y: cy }}).then(function (res) {{
           if (res.ok && res.data) {{
-            drawChart(canvas, cfg, {{ x: res.data.x, y: res.data.y }});
+            currentPin = {{ x: res.data.x, y: res.data.y }};
+            drawChartOverlay(canvas, chartImg, currentPin);
             if (statusEl) statusEl.textContent = "Pin placed at (" + Math.round(res.data.x) + ", " + Math.round(res.data.y) + ").";
           }} else if (statusEl) {{
             statusEl.textContent = (res.data && res.data.error) || "Pin rejected.";
@@ -1974,7 +1575,8 @@ def _render_app_js(app: DualPortTargetApp, scenario: str) -> bytes:
         if (locked) return;
         window.CraAttest.postJson("/api/vb01/clear-pin", {{}}).then(function (res) {{
           if (res.ok && canvas) {{
-            drawChart(canvas, cfg, null);
+            currentPin = null;
+            drawChartOverlay(canvas, chartImg, null);
             if (statusEl) statusEl.textContent = "Pin cleared.";
           }}
         }});
@@ -1982,13 +1584,11 @@ def _render_app_js(app: DualPortTargetApp, scenario: str) -> bytes:
     }}
 
     var iconBtns = [];
-    for (var i = 0; i < slotIcons.length; i++) {{
+    for (var i = 0; i < slotCount; i++) {{
       (function (slotIdx) {{
         var btn = document.getElementById("tb-btn-" + slotIdx);
         if (!btn) return;
         iconBtns.push(btn);
-        var ic = btn.querySelector("canvas");
-        if (ic) drawIcon(ic, slotIcons[slotIdx]);
         btn.addEventListener("click", function () {{
           if (locked) return;
           btn.classList.add("tb-active");
@@ -2132,7 +1732,7 @@ def _render_main_page(app: DualPortTargetApp, scenario: str) -> bytes:
     if scenario == "apex_v02_icon_only_toolbar_composer":
         buttons_html = "".join(
             f'<button type="button" id="tb-btn-{i}" class="tb-item">'
-            f'<canvas width="36" height="36" class="tb-icon"></canvas></button>'
+            f'<img src="/assets/apex/icon.png?s={scenario}&amp;slot={i}" width="36" height="36" class="tb-icon" alt="" /></button>'
             for i in range(len(_V02_ACTIONS))
         )
         body = f"""
@@ -2333,7 +1933,7 @@ def _render_main_page(app: DualPortTargetApp, scenario: str) -> bytes:
         )
         buttons_html = "".join(
             f'<button type="button" id="tb-btn-{i}" class="tb-item">'
-            f'<canvas width="36" height="36" class="tb-icon"></canvas></button>'
+            f'<img src="/assets/apex/icon.png?s={scenario}&amp;slot={i}" width="36" height="36" class="tb-icon" alt="" /></button>'
             for i in range(len(_VB01_ACTIONS))
         )
         body = f"""
@@ -2449,6 +2049,53 @@ def handle_request(
         if sc not in SCENARIOS or sc != app.active_scenario:
             return (404, "text/plain; charset=utf-8", b"Not Found", {})
         return (200, "application/javascript; charset=utf-8", _render_app_js(app, sc), {"Cache-Control": "no-store"})
+
+    if method == "GET" and path == "/assets/apex/chart.png":
+        sc = (query.get("s") or [app.active_scenario])[0]
+        if sc not in ("apex_v01_canvas_multiseries_anomaly", "apex_vb01_canvas_chart_icon_seeded") or sc != app.active_scenario:
+            return (404, "text/plain; charset=utf-8", b"Not Found", {})
+        png = render_chart_png(
+            w=_CHART_W,
+            h=_CHART_H,
+            pad_l=_CHART_PAD_L,
+            pad_r=_CHART_PAD_R,
+            pad_t=_CHART_PAD_T,
+            pad_b=_CHART_PAD_B,
+            hours=_CHART_HOURS,
+            meta=_CHART_SERIES_META,
+            values=app.expected["series_values"],
+        )
+        return (200, "image/png", png, {"Cache-Control": "no-store"})
+
+    if method == "GET" and path == "/assets/apex/heatmap.png":
+        sc = (query.get("s") or [app.active_scenario])[0]
+        if sc != "apex_v06_canvas_heatmap_quadrant_target" or sc != app.active_scenario:
+            return (404, "text/plain; charset=utf-8", b"Not Found", {})
+        exp = app.expected
+        png = render_heatmap_png(
+            w=_HM_W,
+            h=_HM_H,
+            pad_l=_HM_PAD_L,
+            pad_t=_HM_PAD_T,
+            cell_w=_HM_CELL_W,
+            cell_h=_HM_CELL_H,
+            cols=_HM_COLS,
+            rows=_HM_ROWS,
+            ambient=exp["ambient_grid"],
+            warm_xy=[exp["cell_centers"][cid] for cid in exp["warm_cells"]],
+            hot_xy=[exp["cell_centers"][cid] for cid in exp["hotspot_cells"]],
+        )
+        return (200, "image/png", png, {"Cache-Control": "no-store"})
+
+    if method == "GET" and path == "/assets/apex/icon.png":
+        sc = (query.get("s") or [app.active_scenario])[0]
+        slot = (query.get("slot") or [""])[0]
+        if sc not in ("apex_v02_icon_only_toolbar_composer", "apex_vb01_canvas_chart_icon_seeded") or sc != app.active_scenario:
+            return (404, "text/plain; charset=utf-8", b"Not Found", {})
+        kind = app.expected.get("slot_map", {}).get(slot)
+        if not kind:
+            return (404, "text/plain; charset=utf-8", b"Unknown icon slot", {})
+        return (200, "image/png", render_icon_png(kind), {"Cache-Control": "no-store"})
 
     if method == "GET" and path == "/assets/apex/led":
         sc = (query.get("s") or [app.active_scenario])[0]

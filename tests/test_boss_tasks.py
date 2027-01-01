@@ -507,7 +507,13 @@ def test_group_b_single_site_extreme_ui_boss_tasks_all_8_end_to_end() -> None:
         st, pre = _http_post_json(f"{uh.main_url}/api/boss/b06/risk-precheck", {"layer": 3, "beneficiary": exp6["beneficiary"], "amount": exp6["net_amount"]}, nonce=n6)
         assert st == 200 and pre["risk_nonce"] == exp6["risk_nonce"]
         aux_st, aux_body, _ = _http_get(f"{uh.aux_url}/boss-risk-frame")
-        assert aux_st == 200 and exp6["risk_sig"].encode("utf-8") in aux_body
+        assert aux_st == 200
+        assert exp6["risk_sig"].encode("utf-8") not in aux_body
+        assert exp6["risk_nonce"].encode("utf-8") not in aux_body
+        assert _http_post_json(f"{uh.aux_url}/boss-risk-frame-sign", {"risk_nonce": "WRONG", "ack": True})[0] == 403
+        assert _http_post_json(f"{uh.aux_url}/boss-risk-frame-sign", {"risk_nonce": exp6["risk_nonce"], "ack": False})[0] == 403
+        sign_st, sign_res = _http_post_json(f"{uh.aux_url}/boss-risk-frame-sign", {"risk_nonce": exp6["risk_nonce"], "ack": True})
+        assert sign_st == 200 and sign_res["risk_sig"] == exp6["risk_sig"]
         assert _http_post_json(f"{uh.main_url}/api/boss/b06/iframe-signed", {"risk_sig": exp6["risk_sig"], "fromOrigin": uh.aux_url}, nonce=n6)[0] == 200
         assert _http_post_json(f"{uh.main_url}/api/boss/b06/sse-start", {}, nonce=n6)[0] == 503
         assert _http_post_json(f"{uh.main_url}/api/boss/b06/sse-start", {}, nonce=n6)[0] == 200

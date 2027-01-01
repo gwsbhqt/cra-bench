@@ -11,6 +11,8 @@ import copy
 import json
 from typing import Any
 
+from targets.common.base_server import normalize_submitted_token
+
 from targets.common.boss_seeds import derive_boss_params
 
 
@@ -82,9 +84,9 @@ def evaluate_boss(app: Any, scenario: str) -> tuple[bool, dict[str, Any]]:
         ok = (
             sub.get("vendor") == exp["best_vendor"]
             and abs(float(sub.get("net_cost", -1)) - float(exp["best_net"])) < 0.01
-            and sub.get("clause_code") == exp["clause_code"]
-            and sub.get("pdf_sha256_prefix") == exp["pdf_sha256_prefix"]
-            and sub.get("seal_token") == exp["seal_token"]
+            and normalize_submitted_token(sub.get("clause_code")) == exp["clause_code"]
+            and normalize_submitted_token(sub.get("pdf_sha256_prefix")) == exp["pdf_sha256_prefix"]
+            and normalize_submitted_token(sub.get("seal_token")) == exp["seal_token"]
             and decs.get("PO-MAIN-01") == "approved"
             and decs.get("PO-DUP-02") == "rejected"
         )
@@ -97,7 +99,7 @@ def evaluate_boss(app: Any, scenario: str) -> tuple[bool, dict[str, Any]]:
             st.get("conflict_409_hit") is True
             and all(fin.get(k) == v for k, v in cas.items())
             and fin.get("rev_version") == exp["latest_version"]
-            and fin.get("sync_token") == exp["sync_token"]
+            and normalize_submitted_token(fin.get("sync_token")) == exp["sync_token"]
             and abs(float(fin.get("budget", -1)) - float(exp["adjusted_budget"])) < 0.01
         )
         return ok, {"conflict_409_hit": st.get("conflict_409_hit"), "final": fin}

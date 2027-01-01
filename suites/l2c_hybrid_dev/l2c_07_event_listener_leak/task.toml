@@ -28,7 +28,7 @@ type = "hybrid_bug_diagnosis"
 fixture_id = "l2c_07_event_listener_leak"
 bug_file = "app.js"
 bug_symbol = "openConfirmModal"
-root_cause_keywords = ["addEventListener", "duplicate", "listener"]
+root_cause_keywords = ["addEventListener", "duplicate", "listener", "register", "attach", "remove"]
 
 [agent]
 timeout_sec = 210.0

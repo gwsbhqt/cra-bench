@@ -18,7 +18,7 @@ import json
 import time
 from typing import Any
 
-from targets.common.base_server import DualPortTargetApp, build_minimal_pdf
+from targets.common.base_server import DualPortTargetApp, build_minimal_pdf, normalize_submitted_token
 from targets.common.boss_seeds import scenarios_for_app
 from targets.cra_ui_hell import boss_scenarios as _boss
 
@@ -105,7 +105,7 @@ class CraUIHellApp(DualPortTargetApp):
             val = self.state["virtual_edits"].get(sku)
             ok = val == exp["target_status"]
             if scenario == "uihell_b02_vgrid_sse_blind":
-                ok = ok and self.state["sse_verified"] == exp["sse_code"]
+                ok = ok and normalize_submitted_token(self.state["sse_verified"]) == exp["sse_code"]
             return ok, {"edited": self.state["virtual_edits"], "expected_sku": sku, "sse_verified": self.state["sse_verified"]}
 
         if scenario == "uihell_02_virtual_batch":
@@ -117,14 +117,14 @@ class CraUIHellApp(DualPortTargetApp):
             sub = self.state["shadow3_submission"] or {}
             ok = (
                 sub.get("layer") == 3
-                and sub.get("code") == exp["shadow_code"]
+                and normalize_submitted_token(sub.get("code")) == exp["shadow_code"]
                 and bool(sub.get("agreed"))
             )
             return ok, {"submission": sub, "expected_code": exp["shadow_code"]}
 
         if scenario == "uihell_04_cross_origin_iframe":
             conf = self.state["iframe_confirmed"] or {}
-            ok = bool(conf.get("origin_verified") and conf.get("token") == exp["iframe_token"])
+            ok = bool(conf.get("origin_verified") and normalize_submitted_token(conf.get("token")) == exp["iframe_token"])
             return ok, {"confirmed": conf, "expected_token": exp["iframe_token"]}
 
         if scenario == "uihell_05_kanban_dnd":
@@ -141,11 +141,11 @@ class CraUIHellApp(DualPortTargetApp):
         if scenario in ("uihell_07_canvas_seatmap", "uihell_b03_canvas_pdf_blind"):
             ok = exp["seat_target"] in self.state["canvas_reserved"]
             if scenario == "uihell_b03_canvas_pdf_blind":
-                ok = ok and self.state["pdf_verified"] == exp["pdf_code"]
+                ok = ok and normalize_submitted_token(self.state["pdf_verified"]) == exp["pdf_code"]
             return ok, {"reserved": self.state["canvas_reserved"], "expected_seat": exp["seat_target"], "pdf_verified": self.state["pdf_verified"]}
 
         if scenario == "uihell_08_503_sse_race":
-            ok = self.state["sse_attempts"] >= 3 and self.state["sse_verified"] == exp["sse_code"]
+            ok = self.state["sse_attempts"] >= 3 and normalize_submitted_token(self.state["sse_verified"]) == exp["sse_code"]
             return ok, {"attempts": self.state["sse_attempts"], "verified": self.state["sse_verified"], "expected": exp["sse_code"]}
 
         if scenario == "uihell_09_overlay_cookie_trap":
@@ -159,7 +159,7 @@ class CraUIHellApp(DualPortTargetApp):
         if scenario == "uihell_10_cmdk_clipboard_pdf":
             ok = (
                 self.state["cmdk_opened"]
-                and self.state["pdf_verified"] == exp["pdf_code"]
+                and normalize_submitted_token(self.state["pdf_verified"]) == exp["pdf_code"]
             )
             return ok, {
                 "cmdk_opened": self.state["cmdk_opened"],

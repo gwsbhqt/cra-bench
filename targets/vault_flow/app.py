@@ -18,7 +18,7 @@ import secrets
 from http.cookies import SimpleCookie
 from typing import Any
 
-from targets.common.base_server import DualPortTargetApp, build_minimal_pdf, sha256_hex
+from targets.common.base_server import DualPortTargetApp, build_minimal_pdf, normalize_submitted_token, sha256_hex
 from targets.common.boss_seeds import scenarios_for_app
 from targets.vault_flow import boss_scenarios as _boss
 
@@ -149,7 +149,7 @@ class VaultFlowApp(DualPortTargetApp):
 
         if scenario == "vault_06_upload_hidden_json":
             up = self.state["uploaded_json"] or {}
-            ok = up.get("key") == exp["expected_upload_json_key"]
+            ok = normalize_submitted_token(up.get("key")) == exp["expected_upload_json_key"]
             return ok, {"uploaded_json": up, "expected_key": exp["expected_upload_json_key"]}
 
         if scenario == "vault_07_download_csv_hash":
@@ -160,8 +160,8 @@ class VaultFlowApp(DualPortTargetApp):
         if scenario == "vault_08_download_pdf_hash":
             sub = self.state["download_pdf_submission"] or {}
             ok = (
-                sub.get("token") == exp["pdf_token"]
-                and sub.get("sha256_prefix") == exp["pdf_sha256_prefix"]
+                normalize_submitted_token(sub.get("token")) == exp["pdf_token"]
+                and normalize_submitted_token(sub.get("sha256_prefix")) == exp["pdf_sha256_prefix"]
             )
             return ok, {"submission": sub, "expected_token": exp["pdf_token"], "expected_prefix": exp["pdf_sha256_prefix"]}
 

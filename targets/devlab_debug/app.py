@@ -16,7 +16,7 @@ import json
 import time
 from typing import Any
 
-from targets.common.base_server import DualPortTargetApp
+from targets.common.base_server import DualPortTargetApp, normalize_submitted_token
 from targets.common.boss_seeds import scenarios_for_app
 from targets.devlab_debug import boss_scenarios as _boss
 
@@ -81,21 +81,21 @@ class DevLabDebugApp(DualPortTargetApp):
 
         if scenario == "devlab_01_console_stack":
             culprit_norm = str(diag.get("culprit", "")).strip().rstrip("()").strip()
-            ok = culprit_norm == exp["console_fn"] and diag.get("code") == exp["console_err_code"]
+            ok = culprit_norm == exp["console_fn"] and normalize_submitted_token(diag.get("code")) == exp["console_err_code"]
             return ok, {"diagnosis": diag, "expected": {"culprit": exp["console_fn"], "code": exp["console_err_code"]}}
 
         if scenario == "devlab_02_console_warn_leak":
-            ok = diag.get("code") == exp["warn_corr_id"]
+            ok = normalize_submitted_token(diag.get("code")) == exp["warn_corr_id"]
             return ok, {"diagnosis": diag, "expected_code": exp["warn_corr_id"]}
 
         if scenario in ("devlab_03_network_500", "devlab_b02_console_network_blind"):
-            ok = diag.get("code") == exp["net500_code"] and diag.get("trace_id") == exp["net500_trace"]
+            ok = normalize_submitted_token(diag.get("code")) == exp["net500_code"] and normalize_submitted_token(diag.get("trace_id")) == exp["net500_trace"]
             if scenario == "devlab_b02_console_network_blind":
                 ok = ok and diag.get("culprit") == exp["console_fn"]
             return ok, {"diagnosis": diag, "expected": {"code": exp["net500_code"], "trace_id": exp["net500_trace"]}}
 
         if scenario == "devlab_04_network_slow_race":
-            ok = diag.get("code") == exp["slow_auth_token"]
+            ok = normalize_submitted_token(diag.get("code")) == exp["slow_auth_token"]
             return ok, {"diagnosis": diag, "expected_code": exp["slow_auth_token"]}
 
         if scenario == "devlab_05_css_zindex_cover":
@@ -111,12 +111,12 @@ class DevLabDebugApp(DualPortTargetApp):
         if scenario == "devlab_06_css_computed_box":
             ok = (
                 "overflow" in str(diag.get("culprit", "")).lower()
-                and diag.get("code") == exp["css_hidden_badge"]
+                and normalize_submitted_token(diag.get("code")) == exp["css_hidden_badge"]
             )
             return ok, {"diagnosis": diag, "expected_code": exp["css_hidden_badge"]}
 
         if scenario == "devlab_07_http_mock_500":
-            ok = self.state["mock_500_recovered"] == exp["mock500_recovery_code"]
+            ok = normalize_submitted_token(self.state["mock_500_recovered"]) == exp["mock500_recovery_code"]
             return ok, {"recovered": self.state["mock_500_recovered"], "expected": exp["mock500_recovery_code"]}
 
         if scenario == "devlab_08_http_mock_empty":
@@ -126,10 +126,10 @@ class DevLabDebugApp(DualPortTargetApp):
         if scenario in ("devlab_09_header_canary", "devlab_b01_header_mock_blind"):
             ok = (
                 self.state["canary_header_seen"] == exp["canary_flag_required"]
-                and self.state["canary_submitted"] == exp["canary_token"]
+                and normalize_submitted_token(self.state["canary_submitted"]) == exp["canary_token"]
             )
             if scenario == "devlab_b01_header_mock_blind":
-                ok = ok and self.state["mock_500_recovered"] == exp["mock500_recovery_code"]
+                ok = ok and normalize_submitted_token(self.state["mock_500_recovered"]) == exp["mock500_recovery_code"]
             return ok, {
                 "canary_header_seen": self.state["canary_header_seen"],
                 "canary_submitted": self.state["canary_submitted"],
@@ -139,7 +139,7 @@ class DevLabDebugApp(DualPortTargetApp):
 
         if scenario == "devlab_10_viewport_responsive":
             vp = self.state["viewport_submitted"] or {}
-            ok = vp.get("code") == exp["mobile_diag_code"] and int(vp.get("width", 9999)) <= 430
+            ok = normalize_submitted_token(vp.get("code")) == exp["mobile_diag_code"] and int(vp.get("width", 9999)) <= 430
             return ok, {"viewport": vp, "expected_code": exp["mobile_diag_code"]}
 
         return False, {"error": f"Unknown scenario {scenario}"}
